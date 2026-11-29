@@ -1,26 +1,28 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
-const DashboardLayout = lazy(() => import("./pages/(dashboard)/layout"));
-const Login = lazy(() => import("./pages/login"));
-const Register = lazy(() => import("./pages/register"));
-const DashboardIndex = lazy(() => import("./pages/(dashboard)"));
-const Account = lazy(() => import("./pages/(dashboard)/account"));
-const Checkout = lazy(() => import("./pages/(dashboard)/checkout"));
-const Orders = lazy(() => import("./pages/(dashboard)/my_orders"));
-const Pharmacies = lazy(() => import("./pages/(dashboard)/pharmacies"));
-const Reports = lazy(() => import("./pages/(dashboard)/reports"));
-const Cart = lazy(() => import("./pages/(dashboard)/cart"));
-const MyProducts = lazy(() => import("./pages/(dashboard)/my_products"));
+import { PageLoader } from "@/components/common/PageLoader";
+
+const DashboardLayout = lazy(() => import("@/layouts/DashboardLayout"));
+const Login = lazy(() => import("@/pages/auth/LoginPage"));
+const Register = lazy(() => import("@/pages/auth/RegisterPage"));
+const DashboardIndex = lazy(() => import("@/pages/dashboard/DashboardPage"));
+const Account = lazy(() => import("@/pages/dashboard/AccountPage"));
+const Checkout = lazy(() => import("@/pages/dashboard/CheckoutPage"));
+const Orders = lazy(() => import("@/pages/dashboard/OrdersPage"));
+const Pharmacies = lazy(() => import("@/pages/dashboard/PharmaciesPage"));
+const Reports = lazy(() => import("@/pages/dashboard/ReportsPage"));
+const Cart = lazy(() => import("@/pages/dashboard/CartPage"));
+const MyProducts = lazy(() => import("@/pages/dashboard/MyProductsPage"));
 
 
-const ProductDetail = lazy(() => import('./pages/(dashboard)/products/detail'));
-const ListingDetail = lazy(() => import('./pages/(dashboard)/listings/detail'));
+const ProductDetail = lazy(() => import('@/pages/dashboard/ProductDetailPage'));
+const ListingDetail = lazy(() => import('@/pages/dashboard/ListingDetailPage'));
 
 function App() {
   return (
     <>
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageLoader fullScreen />}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
