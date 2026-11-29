@@ -1,10 +1,11 @@
 
+import { returnPath } from "@/features/auth/returnPath"
 import { useAppDispatch } from "@/app/hooks"
 import { setSession } from "@/features/auth/authSlice"
 import { useRegisterMutation, authError } from "@/features/auth/authApi"
 import { toast } from "sonner"
 import { Controller, useForm } from "react-hook-form"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useLocation } from "react-router-dom"
 import { Input } from "@/components/ui/input"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ interface RegisterForm {
 
 export default function RegisterForm() {
     const router = useNavigate()
+    const location = useLocation()
     const dispatch = useAppDispatch()
     const [registerAccount, { isLoading, reset }] = useRegisterMutation()
     const {
@@ -47,13 +49,13 @@ export default function RegisterForm() {
             }).unwrap()
             dispatch(setSession(session))
             toast.info("La información de documento y cobertura todavía no se guarda en la API.")
-            router("/dashboard", { replace: true })
+            router(returnPath(location.state), { replace: true })
         } catch (error) { toast.error(authError(error)) }
         finally { reset() }
     }
 
     const handleLoginRedirect = () => {
-        router("/login")
+        router("/login", { state: location.state })
     }
 
     return (

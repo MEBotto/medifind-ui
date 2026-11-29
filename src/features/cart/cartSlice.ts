@@ -13,7 +13,7 @@ const slice = createSlice({
   name: 'cart', initialState,
   reducers: {
     addItem: (state, { payload }: PayloadAction<CartItem>) => {
-      if (!state.ownerId || !validQuantity(payload.quantity) ||
+      if (!validQuantity(payload.quantity) ||
           !Number.isSafeInteger(payload.unitPriceCents) || payload.unitPriceCents < 0 ||
           payload.unitPriceCents > Math.floor(Number.MAX_SAFE_INTEGER / (100 * 999)) || !payload.listingId || !payload.productId || !payload.pharmacyId) return;
       const existing = state.items.find(item => item.listingId === payload.listingId);
@@ -32,10 +32,10 @@ const slice = createSlice({
     clearCart: state => { state.items = []; },
   },
   extraReducers: builder => builder
-    .addCase(clearSession, () => initialState)
+    .addCase(clearSession, state => state.ownerId ? initialState : state)
     .addCase(setSession, (state, { payload }) => {
       if (state.ownerId !== payload.user.id) {
-        state.items = [];
+        if (state.ownerId !== null) state.items = [];
         state.ownerId = payload.user.id;
       }
     }),
