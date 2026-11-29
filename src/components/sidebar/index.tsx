@@ -1,124 +1,253 @@
 import {
-    Sidebar,
-    SidebarContent,
-    SidebarGroup,
-    SidebarGroupContent,
-    SidebarMenu,
-    SidebarMenuItem,
-    SidebarMenuButton,
-} from "../ui/sidebar"
-import MediFindLogo from "../ui/MediFindLogo"
-import { useSidebar } from "../ui/sidebar-context"
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarHeader,
+  SidebarFooter,
+  SidebarSeparator,
+} from "../ui/sidebar";
 
-import { Collapsible, CollapsibleContent } from "../ui/collapsible"
+import MediFindLogo from "../ui/MediFindLogo";
+import { useSidebar } from "../ui/sidebar-context";
 
-import { Home, User, Heart, ShoppingBag, FileText, LogOut, ShoppingCart, Box } from "lucide-react"
-import { useAppDispatch } from "@/app/hooks"
-import { clearSession } from "@/features/auth/authSlice"
-import { baseApi } from "@/services/baseApi"
-import { toast } from "sonner"
-import { Link, useNavigate } from "react-router-dom"
+import {
+  Home,
+  User,
+  Heart,
+  ShoppingBag,
+  FileText,
+  LogOut,
+  ShoppingCart,
+  Box,
+} from "lucide-react";
+
+import { useAppDispatch } from "@/app/hooks";
+import { clearSession } from "@/features/auth/authSlice";
+import { baseApi } from "@/services/baseApi";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+const sidebarItems = [
+  { icon: Home, label: "Inicio", href: "/dashboard" },
+  { icon: User, label: "Cuenta", href: "/dashboard/account" },
+  { icon: Heart, label: "Farmacias", href: "/dashboard/pharmacies" },
+  { icon: ShoppingBag, label: "Mis Pedidos", href: "/dashboard/orders" },
+  { icon: ShoppingCart, label: "Carrito", href: "/dashboard/cart" },
+  { icon: Box, label: "Mis Productos", href: "/dashboard/my_products" },
+  { icon: FileText, label: "Informe", href: "/dashboard/reports" },
+];
+
+const menuButtonStyles = cn(
+  "relative h-14 gap-4 px-3.5 rounded-lg",
+  "transition-colors duration-200",
+  "group-data-[collapsible=icon]:size-14!",
+  "group-data-[collapsible=icon]:p-3.5!",
+);
+
+const menuLabelStyles = cn(
+  "whitespace-nowrap text-base",
+  "transition-opacity duration-150",
+  "group-data-[collapsible=icon]:opacity-0",
+);
 
 const AppSidebar = () => {
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const { pathname } = useLocation();
 
-    const navigate = useNavigate()
-    const dispatch = useAppDispatch()
-    const { setOpen } = useSidebar()
+  const { setOpen, isMobile, setOpenMobile } = useSidebar();
 
-    const sidebarItems = [
-        { icon: Home, label: "Inicio", href: "/dashboard" },
-        { icon: User, label: "Cuenta", href: "/dashboard/account" },
-        { icon: Heart, label: "Farmacias", href: "/dashboard/pharmacies" },
-        { icon: ShoppingBag, label: "Mis Pedidos", href: "/dashboard/orders" },
-        { icon: ShoppingCart, label: "Carrito", href: "/dashboard/cart" },
-        { icon: Box, label: "Mis Productos", href: "/dashboard/my_products" },
-        { icon: FileText, label: "Informe", href: "/dashboard/reports" },
-    ]
+  const handleLogout = async () => {
+    try {
+      const run = async () => {
+        const response = await fetch(
+          (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "") +
+            "/auth/logout",
+          {
+            method: "POST",
+            credentials: "include",
+            signal: AbortSignal.timeout(15000),
+          },
+        );
 
-    const handleLogout = async () => {
-        try {
-            const run = async () => {
-                const response = await fetch((import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "") + "/auth/logout", {
-                    method: "POST", credentials: "include", signal: AbortSignal.timeout(15000),
-                })
-                if (!response.ok) throw new Error("Logout failed")
-                dispatch(clearSession())
-            }
-            if (navigator.locks) await navigator.locks.request("medifind-auth", run)
-            else await run()
-        } catch {
-            toast.error("No se pudo cerrar la sesión. Intentá nuevamente.")
-            return
+        if (!response.ok) {
+          throw new Error("Logout failed");
         }
-        dispatch(baseApi.util.resetApiState())
-        navigate("/login", { replace: true })
+
+        dispatch(clearSession());
+      };
+
+      if (navigator.locks) {
+        await navigator.locks.request("medifind-auth", run);
+      } else {
+        await run();
+      }
+    } catch {
+      toast.error("No se pudo cerrar la sesión. Intentá nuevamente.");
+      return;
     }
 
-    return (
-        <Sidebar className="fixed top-0 left-0 h-full z-50 py-3!">
+    dispatch(baseApi.util.resetApiState());
+    navigate("/login", { replace: true });
+  };
 
-            <SidebarContent>
+  const handleMouseEnter = () => {
+    if (!isMobile) setOpen(true);
+  };
 
-                <Collapsible defaultOpen className="group/collapsible">
+  const handleMouseLeave = () => {
+    if (!isMobile) setOpen(false);
+  };
 
-                    <SidebarGroup className="p-0">
+  const handleNavigation = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
-                        <CollapsibleContent>
+  const isRouteActive = (href: string) => {
+    if (href === "/dashboard") {
+      return pathname === href || pathname === `${href}/`;
+    }
 
-                            <SidebarGroupContent>
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
-                                <SidebarMenu>
-                                    <MediFindLogo className="h-19 ml-8 p-0" />
-                                    <hr></hr>
-                                    {sidebarItems.map((item, index) => (
+  return (
+    <Sidebar
+      collapsible="icon"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className="z-50 group-data-[state=expanded]:shadow-xl"
+    >
+      {/* Logo */}
+      <SidebarHeader className="h-20 shrink-0 justify-center overflow-hidden p-0">
+        <div className="flex h-full items-center px-4 overflow-hidden">
+          <MediFindLogo
+            className="
+              h-10
+              w-[200px]
+              shrink-0
+              overflow-visible
 
-                                        <SidebarMenuItem key={index}>
-                                            <SidebarMenuButton className="h-15 hover:bg-gray-200 hover:text-black" asChild>
-                                                <Link to={item.href} className="flex items-center gap-2">
-                                                    <item.icon className="w-7! h-7! mr-6 ml-5 text-[#2b9ad5]" />
-                                                    <div className="text-lg">
-                                                        {item.label}
-                                                    </div>
-                                                </Link>
-                                            </SidebarMenuButton>
-                                        </SidebarMenuItem>
+              [&>text]:translate-x-[46px]
+              [&>text]:transition-all
+              [&>text]:duration-250
+              [&>text]:ease-in-out
 
-                                    ))}
-                                    <SidebarMenuItem>
-                                        <SidebarMenuButton
-                                            className="h-15 hover:bg-gray-200 hover:text-black"
-                                            onClick={() => setOpen(false)}
-                                        >
-                                            <div className="flex items-center ">
-                                                <LogOut className="w-7 h-7 mr-6 ml-5 text-[#2b9ad5]" />
-                                                <div className="text-lg">
-                                                    Cerrar Barra
-                                                </div>
-                                            </div>
-                                        </SidebarMenuButton>
-                                    </SidebarMenuItem>
+              group-data-[collapsible=icon]:[&>text]:translate-x-0
+              group-data-[collapsible=icon]:[&>text]:opacity-0
+            "
+          />
+        </div>
+      </SidebarHeader>
 
-                                </SidebarMenu>
+      <SidebarSeparator className="mx-0" />
 
-                            </SidebarGroupContent>
+      {/* Navigation */}
+      <SidebarContent className="overflow-x-hidden">
+        <SidebarGroup className="p-2">
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-2">
+              {sidebarItems.map((item) => {
+                const isActive = isRouteActive(item.href);
 
-                        </CollapsibleContent>
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      aria-label={item.label}
+                      className={cn(
+                        menuButtonStyles,
 
-                    </SidebarGroup>
+                        // Default
+                        "text-sidebar-foreground",
 
-                </Collapsible>
+                        // Hover
+                        "hover:bg-[#2b9ad5]/10!",
+                        "hover:text-[#2b9ad5]!",
 
-            </SidebarContent>
+                        // Click
+                        "active:bg-[#2b9ad5]/20!",
+                        "active:text-[#2b9ad5]!",
 
-            <SidebarMenuItem>
-                <SidebarMenuButton className="flex items-center gap-2 h-15 text-lg hover:bg-accent/50 hover:text-black" onClick={handleLogout}>
-                    <LogOut className="ml-5 mr-10 w-7! h-7! text-destructive" />
-                    Cerrar Sesión
-                </SidebarMenuButton>
+                        // Selected route
+                        "data-[active=true]:bg-[#2b9ad5]/15!",
+                        "data-[active=true]:text-[#1679ae]!",
+                        "data-[active=true]:font-semibold",
 
-            </SidebarMenuItem>
-        </Sidebar>
-    )
-}
+                        // Selected route hover
+                        "data-[active=true]:hover:bg-[#2b9ad5]/20!",
 
-export default AppSidebar
+                        // Dark mode
+                        "dark:data-[active=true]:text-[#65c5f5]!",
+
+                        // Active indicator
+                        "before:absolute",
+                        "before:left-0",
+                        "before:top-1/2",
+                        "before:-translate-y-1/2",
+                        "before:h-8",
+                        "before:w-1",
+                        "before:rounded-r-full",
+                        "before:bg-[#2b9ad5]",
+                        "before:transition-opacity",
+                        "before:duration-200",
+                        "before:opacity-0",
+                        "data-[active=true]:before:opacity-100",
+                      )}
+                    >
+                      <NavLink
+                        to={item.href}
+                        end={item.href === "/dashboard"}
+                        onClick={handleNavigation}
+                      >
+                        <item.icon className="size-7! shrink-0 text-[#2b9ad5]" />
+
+                        <span className={menuLabelStyles}>{item.label}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      {/* Logout */}
+      <SidebarFooter className="p-2">
+        <SidebarSeparator className="mx-0 mb-1" />
+
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              onClick={handleLogout}
+              aria-label="Cerrar sesión"
+              className={cn(
+                menuButtonStyles,
+                "text-destructive",
+                "hover:bg-destructive/10!",
+                "hover:text-destructive!",
+                "active:bg-destructive/20!",
+                "active:text-destructive!",
+              )}
+            >
+              <LogOut className="size-7! shrink-0 text-destructive" />
+
+              <span className={menuLabelStyles}>Cerrar sesión</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+};
+
+export default AppSidebar;
