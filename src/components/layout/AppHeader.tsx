@@ -1,10 +1,10 @@
-import MediFindLogo from "../ui/MediFindLogo";
-import ThemeToggle from "../ui/theme-toggle";
-import SearchBar from "../searchbar";
-import Filter from "../filter";
-import Cart from "../cart";
-import { SidebarTrigger } from "../ui/sidebar";
-import { useSidebar } from "../ui/sidebar-context";
+import MediFindLogo from "@/components/branding/MediFindLogo";
+import ThemeToggle from "@/components/ui/theme-toggle";
+import SearchBar from "@/components/common/SearchBar";
+import Filter from "@/components/common/FilterButton";
+import Cart from "@/features/cart/components/CartButton";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useSidebar } from "@/components/ui/sidebar-context";
 
 type HeaderProps = {
   cartItemsCount: number;

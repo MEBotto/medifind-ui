@@ -9,10 +9,10 @@ import {
   SidebarHeader,
   SidebarFooter,
   SidebarSeparator,
-} from "../ui/sidebar";
+} from "@/components/ui/sidebar";
 
-import MediFindLogo from "../ui/MediFindLogo";
-import { useSidebar } from "../ui/sidebar-context";
+import MediFindLogo from "@/components/branding/MediFindLogo";
+import { useSidebar } from "@/components/ui/sidebar-context";
 
 import {
   Home,

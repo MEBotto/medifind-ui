@@ -1,6 +1,6 @@
 import { Outlet, Navigate } from "react-router-dom";
-import Sidebar from "@/components/sidebar";
-import Header from "@/components/header";
+import Sidebar from "@/components/layout/AppSidebar";
+import Header from "@/components/layout/AppHeader";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { useAppSelector } from "@/app/hooks";
 import { Suspense, useState } from "react";

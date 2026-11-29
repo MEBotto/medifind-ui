@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form"
 import { useNavigate } from "react-router-dom"
 import { Input } from "@/components/ui/input"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Button } from '../ui/button'
+import { Button } from '@/components/ui/button'
 
 interface LoginForm {
     email: string

@@ -1,7 +1,7 @@
-import RegisterForm from "../../components/register/RegisterForm";
-import Logo from "@/components/ui/MediFindLogo";
+import LoginForm from "@/features/auth/components/LoginForm";
+import Logo from "@/components/branding/MediFindLogo";
 
-const Register = () => {
+const Login = () => {
     return (
         <div className="bg-linear-to-br from-emerald-100 via-indigo-300 to-emerald-100 ">
             <div className="min-h-screen flex items-center flex-col justify-center space-y-8 w-full px-3 sm:px-4 overflow-x-hidden">
@@ -11,10 +11,10 @@ const Register = () => {
                 <div className="text-center mb-10 mt-0">
                     <p className="text-xl text-gray-700">Tu plataforma médica de confianza</p>
                 </div>
-                <RegisterForm />
+                <LoginForm />
             </div>
         </div>
     );
 };
 
-export default Register;
+export default Login;
