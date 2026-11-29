@@ -24,8 +24,8 @@ const session = id => setSession({ user: { id, username: id, email: id + '@examp
 const item = { listingId: 'l1', productId: 'p1', pharmacyId: 'f1', name: 'Product', pharmacyName: 'Pharmacy', unitPriceCents: 101, quantity: 2 };
 const initial = () => reducer(undefined, session('u1'));
 
-test('cart rejects anonymous additions and invalid quantities or prices', () => {
-  assert.equal(reducer(undefined, addItem(item)).items.length, 0);
+test('cart accepts anonymous additions and rejects invalid quantities or prices', () => {
+  assert.equal(reducer(undefined, addItem(item)).items.length, 1);
   for (const invalid of [{ quantity: 0 }, { quantity: 1.5 }, { quantity: 1000 }, { unitPriceCents: -1 }, { unitPriceCents: Number.MAX_SAFE_INTEGER }]) {
     assert.equal(reducer(initial(), addItem({ ...item, ...invalid })).items.length, 0);
   }
@@ -83,4 +83,15 @@ test('order filters search, filter and sort without mutating input', () => {
   assert.deepEqual(filterOrders(orders, '20', 'ready'), [orders[1]]);
   assert.deepEqual(filterOrders(orders, '', 'cancelled'), []);
   assert.equal(orders[0].id, 'ABC');
+});
+
+const { returnPath } = await import('../src/features/auth/returnPath.ts');
+test('guest cart survives login and initial anonymous session restoration', () => {
+  const guest = reducer(undefined, addItem(item));
+  assert.equal(reducer(guest, clearSession()).items.length, 1);
+  assert.equal(reducer(guest, session('u1')).items.length, 1);
+});
+test('return path only accepts dashboard destinations', () => {
+  assert.equal(returnPath({ from: '/dashboard/checkout?x=1' }), '/dashboard/checkout?x=1');
+  for (const from of ['//evil.example', 'https://evil.example', '/login', '/dashboard/\\evil']) assert.equal(returnPath({ from }), '/dashboard');
 });
