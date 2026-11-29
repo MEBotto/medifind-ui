@@ -1,11 +1,12 @@
 
 
+import { returnPath } from "@/features/auth/returnPath"
 import { useAppDispatch } from "@/app/hooks"
 import { setSession } from "@/features/auth/authSlice"
 import { useLoginMutation, authError } from "@/features/auth/authApi"
 import { toast } from "sonner"
 import { useForm } from "react-hook-form"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useLocation } from "react-router-dom"
 import { Input } from "@/components/ui/input"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ interface LoginFormValues {
 
 export default function LoginForm() {
     const router = useNavigate()
+    const location = useLocation()
     const dispatch = useAppDispatch()
     const [login, { isLoading, reset }] = useLoginMutation()
     const {
@@ -30,13 +32,13 @@ export default function LoginForm() {
         try {
             const session = await login(data).unwrap()
             dispatch(setSession(session))
-            router("/dashboard", { replace: true })
+            router(returnPath(location.state), { replace: true })
         } catch (error) { toast.error(authError(error)) }
         finally { reset() }
     }
 
     const handleCreateAccount = () => {
-        router("/register")
+        router("/register", { state: location.state })
     }
 
 

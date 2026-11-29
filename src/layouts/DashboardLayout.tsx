@@ -1,4 +1,4 @@
-import { Outlet, Navigate } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import Sidebar from "@/components/layout/AppSidebar";
 import Header from "@/components/layout/AppHeader";
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -8,9 +8,8 @@ import { Suspense, useState } from "react";
 import { PageLoader } from "@/components/common/PageLoader";
 
 const DashboardLayout = () => {
-  const { session, initialized } = useAppSelector((state) => state.auth);
+  const { initialized } = useAppSelector((state) => state.auth);
 
-  const isAuth = !!session;
 
   const [cartItemsCount, setCartItemsCount] = useState(0);
 
@@ -22,9 +21,6 @@ const DashboardLayout = () => {
     return <PageLoader fullScreen label="Restaurando sesión..." />;
   }
 
-  if (!isAuth) {
-    return <Navigate to="/login" replace />;
-  }
 
   return (
     <div className="flex min-h-screen">

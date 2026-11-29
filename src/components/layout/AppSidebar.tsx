@@ -21,11 +21,12 @@ import {
   ShoppingBag,
   FileText,
   LogOut,
+  LogIn,
   ShoppingCart,
   Box,
 } from "lucide-react";
 
-import { useAppDispatch } from "@/app/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { clearSession } from "@/features/auth/authSlice";
 import { baseApi } from "@/services/baseApi";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
@@ -58,6 +59,8 @@ const menuLabelStyles = cn(
 const AppSidebar = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const session = useAppSelector(state => state.auth.session);
+  const staff = ['ADMIN', 'PHARMACIST'].includes(session?.user.role ?? '');
   const { pathname } = useLocation();
 
   const { setOpen, isMobile, setOpenMobile } = useSidebar();
@@ -93,7 +96,7 @@ const AppSidebar = () => {
     }
 
     dispatch(baseApi.util.resetApiState());
-    navigate("/login", { replace: true });
+    navigate("/dashboard", { replace: true });
   };
 
   const handleMouseEnter = () => {
@@ -154,7 +157,7 @@ const AppSidebar = () => {
         <SidebarGroup className="p-2">
           <SidebarGroupContent>
             <SidebarMenu className="gap-2">
-              {sidebarItems.map((item) => {
+              {sidebarItems.filter(item => item.href.endsWith('/my_products') || item.href.endsWith('/reports') ? staff : item.href.endsWith('/account') || item.href.endsWith('/orders') ? !!session : true).map((item) => {
                 const isActive = isRouteActive(item.href);
 
                 return (
@@ -228,20 +231,20 @@ const AppSidebar = () => {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              onClick={handleLogout}
-              aria-label="Cerrar sesión"
+              onClick={session ? handleLogout : () => { handleNavigation(); navigate('/login', { state: { from: pathname } }); }}
+              aria-label={session ? "Cerrar sesión" : "Iniciar sesión"}
               className={cn(
                 menuButtonStyles,
-                "text-destructive",
+                session ? "text-destructive" : "text-sky-600",
                 "hover:bg-destructive/10!",
                 "hover:text-destructive!",
                 "active:bg-destructive/20!",
                 "active:text-destructive!",
               )}
             >
-              <LogOut className="size-7! shrink-0 text-destructive" />
+              {session ? <LogOut className="size-7! shrink-0 text-destructive" /> : <LogIn className="size-7! shrink-0 text-sky-500" />}
 
-              <span className={menuLabelStyles}>Cerrar sesión</span>
+              <span className={menuLabelStyles}>{session ? "Cerrar sesión" : "Iniciar sesión"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
