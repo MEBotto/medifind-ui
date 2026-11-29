@@ -5,43 +5,46 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { useAppSelector } from "@/app/hooks";
 import { Suspense, useState } from "react";
 
-
 const Layout = () => {
-    const { session, initialized } = useAppSelector(state => state.auth);
-    const isAuth = !!session;
+  const { session, initialized } = useAppSelector((state) => state.auth);
 
-    const [cartItemsCount, setCartItemsCount] = useState(0);
+  const isAuth = !!session;
 
-    const handleAddToCart = () => {
-        setCartItemsCount((prev) => prev + 1);
-    };
+  const [cartItemsCount, setCartItemsCount] = useState(0);
 
-    if (!initialized) return null;
-    if (!isAuth) {
-        return <Navigate to="/login" replace />;
-    }
+  const handleAddToCart = () => {
+    setCartItemsCount((prev) => prev + 1);
+  };
 
-    return (
-        <div className="flex min-h-screen">
-            <SidebarProvider>
-                <Sidebar />
+  if (!initialized) {
+    return null;
+  }
 
-                <div className="flex flex-col min-h-[99vh] flex-1">
-                    <Header cartItemsCount={cartItemsCount} />
+  if (!isAuth) {
+    return <Navigate to="/login" replace />;
+  }
 
-                    <section className="p-4">
-                        <Suspense fallback={null}>
-                        <Outlet
-                            context={{
-                                handleAddToCart,
-                            }}
-                        />
-                        </Suspense>
-                    </section>
-                </div>
-            </SidebarProvider>
+  return (
+    <div className="flex min-h-screen">
+      <SidebarProvider defaultOpen={false}>
+        <Sidebar />
+
+        <div className="flex min-w-0 flex-col min-h-[99vh] flex-1">
+          <Header cartItemsCount={cartItemsCount} />
+
+          <section className="p-4">
+            <Suspense fallback={null}>
+              <Outlet
+                context={{
+                  handleAddToCart,
+                }}
+              />
+            </Suspense>
+          </section>
         </div>
-    );
+      </SidebarProvider>
+    </div>
+  );
 };
 
 export default Layout;

@@ -1,47 +1,49 @@
-import MediFindLogo from "../ui/MediFindLogo"
-import ThemeToggle from "../ui/theme-toggle"
-import SearchBar from "../searchbar"
-import Filter from "../filter"
-import Cart from "../cart"
-import { SidebarTrigger } from "../ui/sidebar"
-import { useSidebar } from "../ui/sidebar-context"
+import MediFindLogo from "../ui/MediFindLogo";
+import ThemeToggle from "../ui/theme-toggle";
+import SearchBar from "../searchbar";
+import Filter from "../filter";
+import Cart from "../cart";
+import { SidebarTrigger } from "../ui/sidebar";
+import { useSidebar } from "../ui/sidebar-context";
 
 type HeaderProps = {
-    cartItemsCount: number;
+  cartItemsCount: number;
 };
 
 const Header = ({ cartItemsCount }: HeaderProps) => {
+  const { isMobile } = useSidebar();
 
-    const { open } = useSidebar()
+  return (
+    <header className="flex items-center bg-card/80 backdrop-blur-sm border-b border-border h-20 shrink-0">
+      <div className="flex items-center justify-between w-full min-w-0 gap-4 px-4">
+        {/* Mobile navigation */}
+        {isMobile && (
+          <div className="flex items-center gap-3 shrink-0">
+            <SidebarTrigger
+              className="
+                                text-[#2b9ad5]
+                                [&_svg]:size-7!
+                                hover:bg-accent
+                            "
+            />
 
+            <MediFindLogo className="h-12 w-auto hidden min-[630px]:block" />
+          </div>
+        )}
 
+        {/* Search and actions */}
+        <div className="flex items-center justify-end gap-4 min-w-0 flex-1">
+          <SearchBar />
 
-    return (
-        <header className="flex items-center bg-card/80 backdrop-blur-sm border-b border-border h-20">
-            <div className="flex items-center justify-between w-full px-4">
-                <div className="flex items-center space-x-3 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <Filter />
+            <ThemeToggle />
+            <Cart cartItemsCount={cartItemsCount} />
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
 
-                    {!open && (
-                        <MediFindLogo className="h-12 ml-4 hidden min-[630px]:block" />
-                    )}
-
-                    {!open && (
-                        <SidebarTrigger className="text-[#2b9ad5] [&_svg]:w-7! [&_svg]:h-7! hover:bg-gray-200" />
-                    )}
-
-                </div>
-
-                <div className="flex items-center space-x-4 min-w-0">
-                    <SearchBar />
-                    <div className="flex items-center space-x-3">
-                        <Filter />
-                        <ThemeToggle />
-                        <Cart cartItemsCount={cartItemsCount} />
-                    </div>
-                </div>
-            </div>
-        </header>
-    )
-}
-
-export default Header
+export default Header;
