@@ -5,7 +5,9 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { useAppSelector } from "@/app/hooks";
 import { Suspense, useState } from "react";
 
-const Layout = () => {
+import { PageLoader } from "@/components/common/PageLoader";
+
+const DashboardLayout = () => {
   const { session, initialized } = useAppSelector((state) => state.auth);
 
   const isAuth = !!session;
@@ -17,7 +19,7 @@ const Layout = () => {
   };
 
   if (!initialized) {
-    return null;
+    return <PageLoader fullScreen label="Restaurando sesión..." />;
   }
 
   if (!isAuth) {
@@ -33,7 +35,7 @@ const Layout = () => {
           <Header cartItemsCount={cartItemsCount} />
 
           <section className="p-4">
-            <Suspense fallback={null}>
+            <Suspense fallback={<PageLoader />}>
               <Outlet
                 context={{
                   handleAddToCart,
@@ -47,4 +49,4 @@ const Layout = () => {
   );
 };
 
-export default Layout;
+export default DashboardLayout;

@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
+import { PageLoader } from "@/components/common/PageLoader";
+
 const DashboardLayout = lazy(() => import("@/layouts/DashboardLayout"));
 const Login = lazy(() => import("@/pages/auth/LoginPage"));
 const Register = lazy(() => import("@/pages/auth/RegisterPage"));
@@ -20,7 +22,7 @@ const ListingDetail = lazy(() => import('@/pages/dashboard/ListingDetailPage'));
 function App() {
   return (
     <>
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageLoader fullScreen />}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
