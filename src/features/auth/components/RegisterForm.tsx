@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom"
 import { Input } from "@/components/ui/input"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Button } from '@/components/ui/button'
+import { LoadingButton } from '@/components/common/LoadingButton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 
@@ -217,7 +218,7 @@ export default function RegisterForm() {
                         <FieldError errors={[errors.insurancePlan]} />
                     </Field>
                     <Field orientation="vertical" className="md:col-span-2">
-                        <Button className="hover:bg-chart-5 mt-5" type="submit" disabled={isLoading}>Registrarse</Button>
+                        <LoadingButton className="hover:bg-chart-5 mt-5" type="submit" isLoading={isLoading} loadingLabel="Registrando...">Registrarse</LoadingButton>
                         <Button type="button" variant="outline" className="bg-card/95 border-0 hover:bg-chart-4" onClick={handleLoginRedirect}>
                             ¿Ya tienes cuenta? Iniciar Sesión
                         </Button>

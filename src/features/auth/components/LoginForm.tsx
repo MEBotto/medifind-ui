@@ -9,13 +9,14 @@ import { useNavigate } from "react-router-dom"
 import { Input } from "@/components/ui/input"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Button } from '@/components/ui/button'
+import { LoadingButton } from '@/components/common/LoadingButton'
 
-interface LoginForm {
+interface LoginFormValues {
     email: string
     password: string
 }
 
-export default function LoginPage() {
+export default function LoginForm() {
     const router = useNavigate()
     const dispatch = useAppDispatch()
     const [login, { isLoading, reset }] = useLoginMutation()
@@ -23,9 +24,9 @@ export default function LoginPage() {
         register,
         handleSubmit,
         formState: { errors },
-    } = useForm<LoginForm>()
+    } = useForm<LoginFormValues>()
 
-    const onSubmit = async (data: LoginForm) => {
+    const onSubmit = async (data: LoginFormValues) => {
         try {
             const session = await login(data).unwrap()
             dispatch(setSession(session))
@@ -74,7 +75,7 @@ export default function LoginPage() {
                         <FieldError errors={[errors.password]} />
                     </Field>
                     <Field orientation="vertical">
-                        <Button className="hover:bg-chart-5 text-md!" type="submit" disabled={isLoading}>Iniciar sesión</Button>
+                        <LoadingButton className="hover:bg-chart-5 text-md!" type="submit" isLoading={isLoading} loadingLabel="Iniciando sesión...">Iniciar sesión</LoadingButton>
                         <Button type="button" variant="outline" className="bg-card/95 border-0 hover:bg-chart-4 text-md!" onClick={handleCreateAccount}>
                             ¿No tienes cuenta? Crear Cuenta
                         </Button>
