@@ -6,6 +6,8 @@ import { PageLoader } from "@/components/common/PageLoader";
 
 import { RequireSession } from "@/features/auth/RequireSession";
 
+import { ScrollToTop } from "@/components/common/ScrollToTop";
+
 // Layouts
 const DashboardLayout = lazy(() => import("@/layouts/DashboardLayout"));
 
@@ -24,6 +26,10 @@ const ListingDetail = lazy(() => import("@/pages/dashboard/ListingDetailPage"));
 
 const Pharmacies = lazy(() => import("@/pages/dashboard/PharmaciesPage"));
 
+const PharmacyDetail = lazy(
+  () => import("@/pages/dashboard/PharmacyDetailPage"),
+);
+
 const Cart = lazy(() => import("@/pages/dashboard/CartPage"));
 
 // Authenticated pages
@@ -41,6 +47,8 @@ const MyProducts = lazy(() => import("@/pages/dashboard/MyProductsPage"));
 function App() {
   return (
     <>
+      <ScrollToTop />
+
       <Suspense fallback={<PageLoader fullScreen />}>
         <Routes>
           {/* Root redirect */}
@@ -48,7 +56,6 @@ function App() {
 
           {/* Authentication */}
           <Route path="/login" element={<Login />} />
-
           <Route path="/register" element={<Register />} />
 
           {/* Dashboard */}
@@ -58,13 +65,13 @@ function App() {
 
             {/* Public catalog */}
             <Route path="products" element={<Products />} />
-
             <Route path="products/:productId" element={<ProductDetail />} />
-
             <Route path="listings/:listingId" element={<ListingDetail />} />
 
             {/* Public pharmacies */}
             <Route path="pharmacies" element={<Pharmacies />} />
+
+            <Route path="pharmacies/:pharmacyId" element={<PharmacyDetail />} />
 
             {/* Public cart */}
             <Route path="cart" element={<Cart />} />
@@ -72,16 +79,13 @@ function App() {
             {/* Authenticated routes */}
             <Route element={<RequireSession />}>
               <Route path="account" element={<Account />} />
-
               <Route path="checkout" element={<Checkout />} />
-
               <Route path="orders" element={<Orders />} />
             </Route>
 
             {/* Staff routes */}
             <Route element={<RequireSession staff />}>
               <Route path="reports" element={<Reports />} />
-
               <Route path="my_products" element={<MyProducts />} />
             </Route>
           </Route>

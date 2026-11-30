@@ -4,6 +4,8 @@ import type {
   NamedReference,
 } from "../catalogApi";
 
+export type CatalogMode = "global" | "pharmacy";
+
 export interface CatalogListing {
   product: CatalogProduct;
   availability: ProductAvailability;
@@ -91,6 +93,12 @@ export const CATALOG_SORT_OPTIONS: {
   { value: "name-desc", label: "Nombre (Z-A)" },
   { value: "distance-asc", label: "Más cercanos" },
 ];
+
+export function getCatalogSortOptions(mode: CatalogMode = "global") {
+  return mode === "pharmacy"
+    ? CATALOG_SORT_OPTIONS.filter((option) => option.value !== "distance-asc")
+    : CATALOG_SORT_OPTIONS;
+}
 
 export const CATALOG_ROW_OPTIONS = [2, 3, 4, 6] as const;
 

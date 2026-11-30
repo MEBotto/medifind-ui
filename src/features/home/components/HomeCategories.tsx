@@ -5,7 +5,6 @@ import type { HomeCategory } from "../types/home.types";
 
 interface HomeCategoriesProps {
   categories: HomeCategory[];
-  selectedCategoryId?: string | null;
   onCategorySelect: (category: HomeCategory) => void;
   onViewAll: () => void;
 }
@@ -19,7 +18,6 @@ const allCategories: HomeCategory = {
 
 export function HomeCategories({
   categories,
-  selectedCategoryId,
   onCategorySelect,
   onViewAll,
 }: HomeCategoriesProps) {
@@ -27,9 +25,7 @@ export function HomeCategories({
     <section className="space-y-5">
       <HomeSectionHeader
         title="Explorá por categoría"
-        description="
-          Encontrá fácilmente los productos que necesitás.
-        "
+        description="Encontrá fácilmente los productos que necesitás."
       />
 
       <div
@@ -46,7 +42,6 @@ export function HomeCategories({
           <HomeCategoryCard
             key={category.id}
             category={category}
-            selected={selectedCategoryId === category.id}
             onClick={() => onCategorySelect(category)}
           />
         ))}

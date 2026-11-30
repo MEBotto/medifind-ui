@@ -5,9 +5,15 @@ import { cn } from "@/lib/utils";
 
 import { CatalogPageSizeSelector } from "./CatalogPageSizeSelector";
 
-import type { CatalogRowsPerPage } from "../types/catalogFilters.types";
+import {
+  CATALOG_ROW_OPTIONS,
+  type CatalogRowsPerPage,
+  type CatalogMode,
+} from "../types/catalogFilters.types";
 
 interface CatalogPaginationProps {
+  mode?: CatalogMode;
+
   currentPage: number;
   totalPages: number;
 
@@ -18,7 +24,6 @@ interface CatalogPaginationProps {
   rowsPerPage: CatalogRowsPerPage;
 
   onPageChange: (page: number) => void;
-
   onRowsPerPageChange: (rows: CatalogRowsPerPage) => void;
 }
 
@@ -60,6 +65,8 @@ function getPaginationItems(
 }
 
 export function CatalogPagination({
+  mode = "global",
+
   currentPage,
   totalPages,
   total,
@@ -69,13 +76,26 @@ export function CatalogPagination({
   onPageChange,
   onRowsPerPageChange,
 }: CatalogPaginationProps) {
-  if (total === 0) return null;
+  const minimumPageSize = columns * Math.min(...CATALOG_ROW_OPTIONS);
+
+  if (total === 0 || total <= minimumPageSize) {
+    return null;
+  }
 
   const firstResult = (currentPage - 1) * pageSize + 1;
 
   const lastResult = Math.min(currentPage * pageSize, total);
 
   const items = getPaginationItems(currentPage, totalPages);
+
+  const resultsLabel =
+    mode === "pharmacy"
+      ? total === 1
+        ? "producto"
+        : "productos"
+      : total === 1
+        ? "publicación"
+        : "publicaciones";
 
   const navigationButtonClassName = cn(
     "size-9 shrink-0 cursor-pointer",
@@ -95,9 +115,8 @@ export function CatalogPagination({
         flex min-w-0 flex-col gap-4
         border-t border-border pt-5
 
-        xl:flex-row
-        xl:items-center
-        xl:justify-between
+        xl:flex-row xl:flex-wrap
+        xl:items-center xl:justify-between
       "
     >
       {/* Results and page size */}
@@ -113,7 +132,7 @@ export function CatalogPagination({
             {firstResult}-{lastResult}
           </strong>{" "}
           de {total}
-          <span className="hidden sm:inline"> publicaciones</span>
+          <span className="hidden sm:inline"> {resultsLabel}</span>
         </p>
 
         <CatalogPageSizeSelector
@@ -126,12 +145,14 @@ export function CatalogPagination({
       {totalPages > 1 && (
         <nav
           aria-label="Paginación del catálogo"
-          className="@container min-w-0"
+          className="
+            @container w-full min-w-0
+            xl:w-100 xl:shrink-0
+          "
         >
           <div
             className="
-              flex items-center justify-between
-              gap-2
+              flex items-center justify-between gap-2
 
               @min-[400px]:justify-center
               @min-[400px]:gap-1.5

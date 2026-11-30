@@ -1,5 +1,4 @@
-import { useRef } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 
 import { HomeHero } from "@/features/home/components/HomeHero";
 import { HomeCategories } from "@/features/home/components/HomeCategories";
@@ -7,14 +6,22 @@ import { HomeNearbyPharmacies } from "@/features/home/components/HomeNearbyPharm
 import { HomeFeaturedProducts } from "@/features/home/components/HomeFeaturedProducts";
 import { HomeHowItWorks } from "@/features/home/components/HomeHowItWorks";
 
-import { useHomeFilters } from "@/features/home/hooks/useHomeFilters";
+import {
+  demoProducts,
+  demoProductListings,
+} from "@/features/catalog/demoProducts";
 
-import { demoProducts } from "@/features/catalog/demoProducts";
+import {
+  resetCatalogFilters,
+  writeCatalogFilters,
+} from "@/features/catalog/utils/catalogFilters";
 
 import {
   demoCategories,
   demoPharmacies,
 } from "@/features/home/data/homeDemoData";
+
+import { normalizeText } from "@/lib/normalizeText";
 
 import type { HomeCategory } from "@/features/home/types/home.types";
 import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
@@ -23,107 +30,93 @@ interface OutletContextType {
   handleAddToCart: () => void;
 }
 
+const categoryMapping: Record<string, string[]> = {
+  medicamentos: ["Medicamento", "Medicamentos"],
+  "cuidado-personal": ["Cuidado personal"],
+  vitaminas: ["Vitaminas"],
+  dermocosmetica: ["Cosmético", "Dermocosmética"],
+  "primeros-auxilios": ["Primeros auxilios"],
+};
+
 export default function DashboardPage() {
+  const navigate = useNavigate();
+
   const { handleAddToCart } = useOutletContext<OutletContextType>();
 
-  const productsRef = useRef<HTMLElement>(null);
+  const handleViewProducts = () => {
+    navigate("/dashboard/products");
+  };
 
-  const {
-    searchTerm,
-    selectedCategory,
-    isDebouncing,
-    hasFilters,
-    activeFilters,
-    filteredProducts,
-    productsTitle,
-    productsDescription,
-    setSearchTerm,
-    selectCategory,
-    selectPharmacy,
-    removeFilter,
-    clearFilters,
-  } = useHomeFilters(demoProducts);
+  const handleViewPharmacies = () => {
+    navigate("/dashboard/pharmacies");
+  };
 
-  const isBrowsingHome = !hasFilters && !isDebouncing;
+  const handleCategorySelect = (category: HomeCategory) => {
+    const categoryNames = (categoryMapping[category.id] ?? [category.name]).map(
+      normalizeText,
+    );
 
-  // Scroll to products
-  const scrollToProducts = () => {
-    requestAnimationFrame(() => {
-      const prefersReducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
+    const categoryIds = [
+      ...new Set(
+        demoProductListings.flatMap(({ product }) => {
+          const reference = product.category;
 
-      productsRef.current?.scrollIntoView({
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-        block: "start",
-      });
+          if (
+            !reference ||
+            !categoryNames.includes(normalizeText(reference.name))
+          ) {
+            return [];
+          }
+
+          return [reference.id];
+        }),
+      ),
+    ];
+
+    const params = writeCatalogFilters({
+      ...resetCatalogFilters(),
+      categoryIds,
+    });
+
+    navigate({
+      pathname: "/dashboard/products",
+      search: params.toString(),
     });
   };
 
-  // Category selection
-  const handleCategorySelect = (category: HomeCategory) => {
-    selectCategory(category);
-    scrollToProducts();
-  };
-
-  // Pharmacy selection
   const handlePharmacySelect = (pharmacy: PharmacyCardData) => {
-    selectPharmacy(pharmacy);
-    scrollToProducts();
-  };
-
-  // View all categories
-  const handleViewAllCategories = () => {
-    removeFilter("category");
-    scrollToProducts();
+    navigate(`/dashboard/pharmacies/${encodeURIComponent(pharmacy.id)}`);
   };
 
   return (
-    <div
-      className="
-        mx-auto w-full max-w-450
-        space-y-8 pb-8
-      "
-    >
+    <div className="mx-auto w-full max-w-450 space-y-8 pb-8">
       {/* Hero */}
       <HomeHero
-        searchTerm={searchTerm}
-        onSearchTermChange={setSearchTerm}
-        onSearch={scrollToProducts}
+        onViewProducts={handleViewProducts}
+        onViewPharmacies={handleViewPharmacies}
       />
 
       {/* Categories */}
       <HomeCategories
         categories={demoCategories}
-        selectedCategoryId={selectedCategory?.id}
         onCategorySelect={handleCategorySelect}
-        onViewAll={handleViewAllCategories}
+        onViewAll={handleViewProducts}
       />
 
       {/* Nearby pharmacies */}
-      {isBrowsingHome && (
-        <HomeNearbyPharmacies
-          pharmacies={demoPharmacies}
-          onPharmacySelect={handlePharmacySelect}
-        />
-      )}
+      <HomeNearbyPharmacies
+        pharmacies={demoPharmacies}
+        onPharmacySelect={handlePharmacySelect}
+      />
 
       {/* Featured products */}
-      <section ref={productsRef} className="scroll-mt-24">
-        <HomeFeaturedProducts
-          products={filteredProducts}
-          title={productsTitle}
-          description={productsDescription}
-          filters={activeFilters}
-          isDebouncing={isDebouncing}
-          onRemoveFilter={removeFilter}
-          onClearFilters={clearFilters}
-          onAddToCart={handleAddToCart}
-        />
-      </section>
+      <HomeFeaturedProducts
+        products={demoProducts}
+        onAddToCart={handleAddToCart}
+      />
 
       {/* How it works */}
-      {isBrowsingHome && <HomeHowItWorks />}
+      <HomeHowItWorks />
     </div>
   );
 }

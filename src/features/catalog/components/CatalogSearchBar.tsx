@@ -3,12 +3,15 @@ import { Search, X, LoaderCircle, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
+import type { CatalogMode } from "../types/catalogFilters.types";
+
 interface CatalogSearchBarProps {
+  mode?: CatalogMode;
+
   searchTerm: string;
 
   onSearchChange: (value: string) => void;
   onClearSearch: () => void;
-
   onOpenFilters: () => void;
 
   activeFiltersCount?: number;
@@ -16,6 +19,8 @@ interface CatalogSearchBarProps {
 }
 
 export function CatalogSearchBar({
+  mode = "global",
+
   searchTerm,
   onSearchChange,
   onClearSearch,
@@ -24,6 +29,8 @@ export function CatalogSearchBar({
   activeFiltersCount = 0,
   isDebouncing = false,
 }: CatalogSearchBarProps) {
+  const isPharmacyCatalog = mode === "pharmacy";
+
   return (
     <div
       className="
@@ -49,8 +56,16 @@ export function CatalogSearchBar({
           type="search"
           value={searchTerm}
           onChange={(event) => onSearchChange(event.target.value)}
-          aria-label="Buscar productos"
-          placeholder="Buscar medicamentos, productos o laboratorios..."
+          aria-label={
+            isPharmacyCatalog
+              ? "Buscar productos en esta farmacia"
+              : "Buscar productos"
+          }
+          placeholder={
+            isPharmacyCatalog
+              ? "Buscar productos en esta farmacia..."
+              : "Buscar medicamentos, productos o laboratorios..."
+          }
           className="
             h-12 rounded-xl
             border-slate-200 bg-slate-50

@@ -20,10 +20,3 @@ export interface HomeCategory {
   icon: CategoryIcon;
   color: CategoryColor;
 }
-
-export type HomeFilterType = "search" | "category" | "pharmacy";
-
-export interface HomeActiveFilter {
-  id: HomeFilterType;
-  label: string;
-}

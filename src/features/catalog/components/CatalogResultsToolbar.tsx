@@ -8,11 +8,14 @@ import {
 } from "lucide-react";
 
 import {
-  CATALOG_SORT_OPTIONS,
+  getCatalogSortOptions,
   type CatalogSort,
+  type CatalogMode,
 } from "../types/catalogFilters.types";
 
 interface CatalogResultsToolbarProps {
+  mode?: CatalogMode;
+
   total: number;
   pharmaciesCount: number;
 
@@ -23,6 +26,8 @@ interface CatalogResultsToolbarProps {
 }
 
 export function CatalogResultsToolbar({
+  mode = "global",
+
   total,
   pharmaciesCount,
 
@@ -33,13 +38,25 @@ export function CatalogResultsToolbar({
 }: CatalogResultsToolbarProps) {
   const sortId = useId();
 
+  const isPharmacyCatalog = mode === "pharmacy";
+
+  const sortOptions = getCatalogSortOptions(mode);
+
+  const selectedSort = sortOptions.some((option) => option.value === sort)
+    ? sort
+    : "relevance";
+
+  const resultsLabel = isPharmacyCatalog
+    ? total === 1
+      ? "producto"
+      : "productos"
+    : total === 1
+      ? "publicación"
+      : "publicaciones";
+
   return (
-    <div
-      className="
-        flex flex-wrap items-center
-        justify-between gap-3
-      "
-    >
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Results count */}
       <div
         role="status"
         aria-live="polite"
@@ -54,38 +71,34 @@ export function CatalogResultsToolbar({
 
           <span>
             <strong className="font-semibold text-foreground">{total}</strong>{" "}
-            {total === 1 ? "publicación" : "publicaciones"}
+            {resultsLabel}
           </span>
         </span>
 
-        <span className="inline-flex items-center gap-2">
-          <Store className="size-4" />
+        {/* Pharmacies count */}
+        {!isPharmacyCatalog && (
+          <span className="inline-flex items-center gap-2">
+            <Store className="size-4" />
 
-          <span>
-            <strong className="font-semibold text-foreground">
-              {pharmaciesCount}
-            </strong>{" "}
-            {pharmaciesCount === 1 ? "farmacia" : "farmacias"}
+            <span>
+              <strong className="font-semibold text-foreground">
+                {pharmaciesCount}
+              </strong>{" "}
+              {pharmaciesCount === 1 ? "farmacia" : "farmacias"}
+            </span>
           </span>
-        </span>
+        )}
 
         {isDebouncing && <span className="text-xs">Actualizando...</span>}
       </div>
 
-      <div
-        className="
-          flex items-center gap-2
-          text-sm
-        "
-      >
+      {/* Sort */}
+      <div className="flex items-center gap-2 text-sm">
         <ArrowDownWideNarrow className="size-4 text-muted-foreground" />
 
         <label
           htmlFor={sortId}
-          className="
-            hidden text-muted-foreground
-            sm:inline
-          "
+          className="hidden text-muted-foreground sm:inline"
         >
           Ordenar por:
         </label>
@@ -93,11 +106,11 @@ export function CatalogResultsToolbar({
         <div className="relative">
           <select
             id={sortId}
-            value={sort}
+            value={selectedSort}
             onChange={(event) =>
               onSortChange(event.target.value as CatalogSort)
             }
-            aria-label="Ordenar publicaciones"
+            aria-label="Ordenar productos"
             className="
               h-10 cursor-pointer
               appearance-none rounded-xl
@@ -113,7 +126,7 @@ export function CatalogResultsToolbar({
               dark:bg-slate-900
             "
           >
-            {CATALOG_SORT_OPTIONS.map((option) => (
+            {sortOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

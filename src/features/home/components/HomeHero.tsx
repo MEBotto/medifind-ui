@@ -1,26 +1,19 @@
-import type { FormEvent } from "react";
-
 import {
-  Search,
-  MapPin,
-  ChevronDown,
+  ArrowRight,
   HeartPulse,
   Store,
   Tags,
   PackageCheck,
+  Pill,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 import { HomeHeroIllustration } from "./HomeHeroIllustration";
 
 interface HomeHeroProps {
-  searchTerm: string;
-  onSearchTermChange: (value: string) => void;
-  onSearch: () => void;
-  location?: string | null;
-  onLocationClick?: () => void;
+  onViewProducts: () => void;
+  onViewPharmacies: () => void;
 }
 
 const features = [
@@ -38,18 +31,7 @@ const features = [
   },
 ];
 
-export function HomeHero({
-  searchTerm,
-  onSearchTermChange,
-  onSearch,
-  location,
-  onLocationClick,
-}: HomeHeroProps) {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onSearch();
-  };
-
+export function HomeHero({ onViewProducts, onViewPharmacies }: HomeHeroProps) {
   return (
     <section
       className="
@@ -137,110 +119,72 @@ export function HomeHero({
                 dark:text-slate-400
               "
             >
-              Encontrá medicamentos, compará precios estimados y descubrí las
-              farmacias más cercanas a tu ubicación.
+              Encontrá medicamentos, compará precios y consultá la
+              disponibilidad de productos en las farmacias más cercanas a tu
+              ubicación.
             </p>
           </div>
 
-          {/* Search */}
-          <form
-            role="search"
-            onSubmit={handleSubmit}
-            className="
-              flex flex-col gap-2
-              rounded-2xl border border-sky-200/80
-              bg-white p-2 shadow-lg shadow-sky-900/5
-
-              sm:flex-row sm:items-center
-
-              dark:border-slate-700
-              dark:bg-slate-900
-              dark:shadow-black/10
-            "
-          >
-            <div className="relative min-w-0 flex-1">
-              <Search
-                className="
-                  pointer-events-none absolute
-                  left-3 top-1/2 size-5
-                  -translate-y-1/2 text-slate-400
-                "
-                aria-hidden="true"
-              />
-
-              <Input
-                type="search"
-                aria-label="Buscar medicamentos"
-                placeholder="¿Qué medicamento estás buscando?"
-                value={searchTerm}
-                onChange={(event) => onSearchTermChange(event.target.value)}
-                className="
-                  h-12 rounded-xl border-transparent
-                  bg-transparent pl-11 pr-3
-                  text-sm shadow-none
-
-                  placeholder:text-slate-400
-
-                  focus-visible:border-transparent
-                  focus-visible:ring-brand/30
-
-                  dark:bg-transparent
-                  dark:placeholder:text-slate-500
-                "
-              />
-            </div>
-
+          {/* Navigation actions */}
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Button
-              type="submit"
+              type="button"
+              onClick={onViewProducts}
               className="
-                h-12 cursor-pointer gap-2
+                group h-12 cursor-pointer gap-2.5
                 rounded-xl px-6
 
                 bg-brand text-brand-foreground
+                shadow-md shadow-sky-900/10
                 hover:bg-brand-hover
 
                 transition-all duration-200
                 active:scale-[0.98]
+                motion-reduce:transition-none
               "
             >
-              <Search className="size-4" />
-              Buscar
+              <Pill className="size-5" />
+              Explorar productos
+              <ArrowRight
+                className="
+                  size-4 transition-transform
+                  group-hover:translate-x-1
+                  motion-reduce:transition-none
+                "
+              />
             </Button>
-          </form>
 
-          {/* Location */}
-          <button
-            type="button"
-            onClick={onLocationClick}
-            disabled={!onLocationClick}
-            className="
-              inline-flex items-center gap-2
-              rounded-md text-sm font-medium
-              text-brand-text transition-opacity
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onViewPharmacies}
+              className="
+                h-12 cursor-pointer gap-2.5
+                rounded-xl border-sky-200
+                bg-white/70 px-6
+                text-brand-text shadow-sm
 
-              enabled:cursor-pointer
-              enabled:hover:opacity-75
-              disabled:cursor-default
+                hover:border-sky-300
+                hover:bg-white
+                hover:text-brand-text
 
-              focus-visible:outline-2
-              focus-visible:outline-brand
-            "
-          >
-            <MapPin className="size-4" />
+                dark:border-sky-800/60
+                dark:bg-sky-950/40
+                dark:hover:bg-sky-900/50
 
-            {location || "Seleccionar mi ubicación"}
-
-            <ChevronDown className="size-3.5" />
-          </button>
+                transition-all duration-200
+                active:scale-[0.98]
+                motion-reduce:transition-none
+              "
+            >
+              <Store className="size-5" />
+              Ver farmacias
+            </Button>
+          </div>
         </div>
 
         {/* Illustration */}
-        <div
-          className="
-            hidden items-center justify-center
-            lg:flex
-          "
-        >
+        <div className="hidden items-center justify-center lg:flex">
           <HomeHeroIllustration className="max-w-80 xl:max-w-90" />
         </div>
       </div>

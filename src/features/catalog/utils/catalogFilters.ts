@@ -8,6 +8,7 @@ import type { NamedReference } from "../catalogApi";
 import {
   CATALOG_SORT_OPTIONS,
   DEFAULT_CATALOG_FILTERS,
+  type CatalogMode,
   type CatalogListing,
   type CatalogFilters,
   type CatalogSort,
@@ -45,6 +46,7 @@ function parseIds(params: URLSearchParams, key: string): string[] {
     ...new Set(
       params
         .getAll(key)
+        .flatMap((value) => value.split(","))
         .map((value) => value.trim())
         .filter(Boolean),
     ),
@@ -52,7 +54,10 @@ function parseIds(params: URLSearchParams, key: string): string[] {
 }
 
 // URL -> Filters
-export function readCatalogFilters(params: URLSearchParams): CatalogFilters {
+export function readCatalogFilters(
+  params: URLSearchParams,
+  mode: CatalogMode = "global",
+): CatalogFilters {
   let minPrice = parseCatalogPrice(params.get("minPrice"));
 
   let maxPrice = parseCatalogPrice(params.get("maxPrice"));
@@ -66,14 +71,17 @@ export function readCatalogFilters(params: URLSearchParams): CatalogFilters {
 
     categoryIds: parseIds(params, "category"),
     laboratoryIds: parseIds(params, "laboratory"),
-    pharmacyIds: parseIds(params, "pharmacy"),
+    pharmacyIds: mode === "pharmacy" ? [] : parseIds(params, "pharmacy"),
 
     minPrice,
     maxPrice,
 
     availableOnly: params.get("available") === "true",
 
-    sort: parseSort(params.get("sort")),
+    sort:
+      mode === "pharmacy" && params.get("sort") === "distance-asc"
+        ? "relevance"
+        : parseSort(params.get("sort")),
     page: parsePage(params.get("page")),
   };
 }
@@ -86,17 +94,17 @@ export function writeCatalogFilters(filters: CatalogFilters): URLSearchParams {
     params.set("q", filters.search.trim());
   }
 
-  filters.categoryIds.forEach((id) => {
-    params.append("category", id);
-  });
+  if (filters.categoryIds.length > 0) {
+    params.set("category", filters.categoryIds.join(","));
+  }
 
-  filters.laboratoryIds.forEach((id) => {
-    params.append("laboratory", id);
-  });
+  if (filters.laboratoryIds.length > 0) {
+    params.set("laboratory", filters.laboratoryIds.join(","));
+  }
 
-  filters.pharmacyIds.forEach((id) => {
-    params.append("pharmacy", id);
-  });
+  if (filters.pharmacyIds.length > 0) {
+    params.set("pharmacy", filters.pharmacyIds.join(","));
+  }
 
   if (filters.minPrice !== null) {
     params.set("minPrice", String(filters.minPrice));
@@ -177,6 +185,7 @@ function matchesSelection(selectedIds: string[], id?: string | null): boolean {
 export function filterCatalogListings(
   listings: readonly CatalogListing[],
   filters: CatalogFilters,
+  mode: CatalogMode = "global",
 ): CatalogListing[] {
   const search = normalizeText(filters.search);
 
@@ -192,8 +201,9 @@ export function filterCatalogListings(
         product.presentation,
         product.category?.name,
         product.laboratory?.name,
-        availability.pharmacy.name,
-        availability.pharmacy.address,
+        ...(mode === "global"
+          ? [availability.pharmacy.name, availability.pharmacy.address]
+          : []),
       ]
         .filter(Boolean)
         .join(" "),
@@ -213,10 +223,9 @@ export function filterCatalogListings(
       product.laboratory?.id,
     );
 
-    const matchesPharmacy = matchesSelection(
-      filters.pharmacyIds,
-      availability.pharmacy.id,
-    );
+    const matchesPharmacy =
+      mode === "pharmacy" ||
+      matchesSelection(filters.pharmacyIds, availability.pharmacy.id);
 
     const matchesAvailability =
       !filters.availableOnly || availability.available;
@@ -255,7 +264,11 @@ function compareNullableNumbers(
   return direction === "asc" ? a - b : b - a;
 }
 
-function getSearchScore(listing: CatalogListing, search: string): number {
+function getSearchScore(
+  listing: CatalogListing,
+  search: string,
+  mode: CatalogMode,
+): number {
   if (!search) return 0;
 
   const name = normalizeText(getProductName(listing.product));
@@ -268,7 +281,7 @@ function getSearchScore(listing: CatalogListing, search: string): number {
   if (name.startsWith(search)) return 80;
   if (name.includes(search)) return 60;
   if (laboratory.includes(search)) return 40;
-  if (pharmacy.includes(search)) return 20;
+  if (mode === "global" && pharmacy.includes(search)) return 20;
 
   return 0;
 }
@@ -277,6 +290,7 @@ export function sortCatalogListings(
   listings: readonly CatalogListing[],
   sort: CatalogSort,
   search = "",
+  mode: CatalogMode = "global",
 ): CatalogListing[] {
   const normalizedSearch = normalizeText(search);
 
@@ -290,7 +304,9 @@ export function sortCatalogListings(
 
     let comparison = 0;
 
-    switch (sort) {
+    switch (
+      mode === "pharmacy" && sort === "distance-asc" ? "relevance" : sort
+    ) {
       case "price-asc":
         comparison = compareNullableNumbers(priceA, priceB);
         break;
@@ -315,9 +331,9 @@ export function sortCatalogListings(
         break;
 
       case "relevance": {
-        const scoreA = getSearchScore(a, normalizedSearch);
+        const scoreA = getSearchScore(a, normalizedSearch, mode);
 
-        const scoreB = getSearchScore(b, normalizedSearch);
+        const scoreB = getSearchScore(b, normalizedSearch, mode);
 
         comparison = scoreB - scoreA;
 
