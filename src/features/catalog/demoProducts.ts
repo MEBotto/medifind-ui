@@ -25,7 +25,7 @@ export const demoProducts = [
             category: "Medicamento",
             quantity: 5,
             price: 6000,
-            img: "../../src/images/EmpoleonPlaymatMayorRes.png"
+            img: "../../src/images/EmpoleonPlaymatMayorRes.ng"
         },
         {
             id: "PROD-003",

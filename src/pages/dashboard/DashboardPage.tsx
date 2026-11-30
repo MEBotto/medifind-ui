@@ -1,61 +1,129 @@
-import { Search } from "lucide-react"
-import { Input } from "@/components/ui/input"
-import { useState } from "react"
-import { useOutletContext } from "react-router-dom"
+import { useRef } from "react";
+import { useOutletContext } from "react-router-dom";
 
-import { ProductCard } from "@/features/catalog/components/ProductCard";
+import { HomeHero } from "@/features/home/components/HomeHero";
+import { HomeCategories } from "@/features/home/components/HomeCategories";
+import { HomeNearbyPharmacies } from "@/features/home/components/HomeNearbyPharmacies";
+import { HomeFeaturedProducts } from "@/features/home/components/HomeFeaturedProducts";
+import { HomeHowItWorks } from "@/features/home/components/HomeHowItWorks";
+
+import { useHomeFilters } from "@/features/home/hooks/useHomeFilters";
+
 import { demoProducts } from "@/features/catalog/demoProducts";
 
-type OutletContextType = {
-    handleAddToCart: () => void;
-};
+import {
+  demoCategories,
+  demoPharmacies,
+} from "@/features/home/data/homeDemoData";
 
+import type { HomeCategory } from "@/features/home/types/home.types";
+import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
 
+interface OutletContextType {
+  handleAddToCart: () => void;
+}
 
-const DashboardPage = () => {
+export default function DashboardPage() {
+  const { handleAddToCart } = useOutletContext<OutletContextType>();
 
-    const { handleAddToCart } = useOutletContext<OutletContextType>();
+  const productsRef = useRef<HTMLElement>(null);
 
-    const [searchTerm, setSearchTerm] = useState("")
+  const {
+    searchTerm,
+    selectedCategory,
+    isDebouncing,
+    hasFilters,
+    activeFilters,
+    filteredProducts,
+    productsTitle,
+    productsDescription,
+    setSearchTerm,
+    selectCategory,
+    selectPharmacy,
+    removeFilter,
+    clearFilters,
+  } = useHomeFilters(demoProducts);
 
-    const filteredProducts = demoProducts.filter((p) => {
-        return (
-            p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.laboratory.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.format.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.pharmacy.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-    })
+  const isBrowsingHome = !hasFilters && !isDebouncing;
 
+  // Scroll to products
+  const scrollToProducts = () => {
+    requestAnimationFrame(() => {
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
 
-    return (
-        <div className="space-y-8">
-            <div className="bg-linear-to-r from-sky-400 to-sky-500/80 rounded-xl p-8 text-white">
-                <h1 className="text-3xl font-bold mb-2">Bienvenido a MediFind</h1>
-                <p className="text-sky-100 text-lg">Encuentra medicamentos y farmacias cerca de ti</p>
+      productsRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+  };
 
-                <div className="mt-6 max-w-md">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sky-200 w-5 h-5" />
-                        <Input
-                            placeholder="Buscar medicamentos, cosméticos y más..."
-                            className="pl-10 bg-white/20 border-white/30 text-white placeholder:text-sky-200 focus:bg-white/30"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                    </div>
-                </div>
-            </div>
-            <div className="grid grid-cols-1 min-[760px]:grid-cols-2 lg:grid-cols-3 min-[1400px]:grid-cols-4! gap-6">
-                {filteredProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} handleAddToCart={handleAddToCart} />
+  // Category selection
+  const handleCategorySelect = (category: HomeCategory) => {
+    selectCategory(category);
+    scrollToProducts();
+  };
 
-                ))}
-            </div>
-        </div>
-    );
-};
+  // Pharmacy selection
+  const handlePharmacySelect = (pharmacy: PharmacyCardData) => {
+    selectPharmacy(pharmacy);
+    scrollToProducts();
+  };
 
-export default DashboardPage;
+  // View all categories
+  const handleViewAllCategories = () => {
+    removeFilter("category");
+    scrollToProducts();
+  };
+
+  return (
+    <div
+      className="
+        mx-auto w-full max-w-450
+        space-y-8 pb-8
+      "
+    >
+      {/* Hero */}
+      <HomeHero
+        searchTerm={searchTerm}
+        onSearchTermChange={setSearchTerm}
+        onSearch={scrollToProducts}
+      />
+
+      {/* Categories */}
+      <HomeCategories
+        categories={demoCategories}
+        selectedCategoryId={selectedCategory?.id}
+        onCategorySelect={handleCategorySelect}
+        onViewAll={handleViewAllCategories}
+      />
+
+      {/* Nearby pharmacies */}
+      {isBrowsingHome && (
+        <HomeNearbyPharmacies
+          pharmacies={demoPharmacies}
+          onPharmacySelect={handlePharmacySelect}
+        />
+      )}
+
+      {/* Featured products */}
+      <section ref={productsRef} className="scroll-mt-24">
+        <HomeFeaturedProducts
+          products={filteredProducts}
+          title={productsTitle}
+          description={productsDescription}
+          filters={activeFilters}
+          isDebouncing={isDebouncing}
+          onRemoveFilter={removeFilter}
+          onClearFilters={clearFilters}
+          onAddToCart={handleAddToCart}
+        />
+      </section>
+
+      {/* How it works */}
+      {isBrowsingHome && <HomeHowItWorks />}
+    </div>
+  );
+}
