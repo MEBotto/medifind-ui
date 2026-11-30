@@ -239,3 +239,65 @@
     animation: none;
   }
 }
+
+/* =========================================
+   Custom catalog scrollbar
+   ========================================= */
+
+.catalog-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #b8cbd7 transparent;
+  scrollbar-gutter: stable;
+}
+
+.catalog-scrollbar:hover {
+  scrollbar-color: #8faebe transparent;
+}
+
+.dark .catalog-scrollbar {
+  scrollbar-color: #334155 transparent;
+}
+
+.dark .catalog-scrollbar:hover {
+  scrollbar-color: #475569 transparent;
+}
+
+/* WebKit browsers */
+
+.catalog-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.catalog-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.catalog-scrollbar::-webkit-scrollbar-thumb {
+  background: #b8cbd7;
+  border-radius: 9999px;
+}
+
+.catalog-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #8faebe;
+}
+
+.catalog-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.catalog-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Dark mode */
+
+.dark .catalog-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+.dark .catalog-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
