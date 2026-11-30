@@ -1,45 +1,75 @@
 import MediFindLogo from "@/components/branding/MediFindLogo";
 import ThemeToggle from "@/components/ui/theme-toggle";
-import SearchBar from "@/components/common/SearchBar";
-import Filter from "@/components/common/FilterButton";
 import Cart from "@/features/cart/components/CartButton";
+import UserMenu from "@/components/layout/UserMenu";
+
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar-context";
 
-type HeaderProps = {
-  cartItemsCount: number;
-};
+import { useAppSelector } from "@/app/hooks";
+import { selectCartQuantity } from "@/features/cart/cartSlice";
 
-const Header = ({ cartItemsCount }: HeaderProps) => {
+const Header = () => {
   const { isMobile } = useSidebar();
 
+  const cartItemsCount = useAppSelector(selectCartQuantity);
+
   return (
-    <header className="flex items-center bg-card/80 backdrop-blur-sm border-b border-border h-20 shrink-0">
-      <div className="flex items-center justify-between w-full min-w-0 gap-4 px-4">
+    <header
+      className="
+        sticky top-0 z-40
+        flex h-20 shrink-0 items-center
+        border-b border-sidebar-border
+        bg-sidebar text-sidebar-foreground
+        transition-colors duration-200
+      "
+    >
+      <div
+        className="
+          flex w-full min-w-0 items-center
+          justify-between gap-3 px-3 sm:px-6
+        "
+      >
         {/* Mobile navigation */}
         {isMobile && (
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex shrink-0 items-center gap-3">
             <SidebarTrigger
               className="
-                                text-[#2b9ad5]
-                                [&_svg]:size-7!
-                                hover:bg-accent
-                            "
+                size-10 rounded-xl
+                text-[#1679ae]
+                hover:bg-sky-100
+                hover:text-[#1679ae]
+                dark:text-[#65c5f5]
+                dark:hover:bg-sky-500/10
+                [&_svg]:size-6!
+              "
             />
 
-            <MediFindLogo className="h-12 w-auto hidden min-[630px]:block" />
+            <MediFindLogo
+              className="
+                hidden h-9 w-auto
+                min-[630px]:block
+              "
+            />
           </div>
         )}
 
-        {/* Search and actions */}
-        <div className="flex items-center justify-end gap-4 min-w-0 flex-1">
-          <SearchBar />
+        {/* Header actions */}
+        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+          <ThemeToggle />
 
-          <div className="flex items-center gap-3 shrink-0">
-            <Filter />
-            <ThemeToggle />
-            <Cart cartItemsCount={cartItemsCount} />
-          </div>
+          <Cart cartItemsCount={cartItemsCount} />
+
+          {/* Vertical separator */}
+          <div
+            aria-hidden="true"
+            className="
+              h-8 w-px
+              bg-slate-200 dark:bg-slate-700
+            "
+          />
+
+          <UserMenu />
         </div>
       </div>
     </header>

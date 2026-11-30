@@ -1,33 +1,52 @@
-import { Button } from "@/components/ui/button"
-import { ShoppingCart } from "lucide-react"
-import { useNavigate } from "react-router-dom"
+import { ShoppingCart } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { IconButton } from "@/components/ui/icon-button";
 
 type CartProps = {
-    cartItemsCount: number;
+  cartItemsCount: number;
 };
 
 const Cart = ({ cartItemsCount }: CartProps) => {
+  const navigate = useNavigate();
 
-    const navigate = useNavigate()
+  const handleNavigate = () => {
+    navigate("/dashboard/cart");
+  };
 
-    return (
-        <div className="hidden min-[375px]:flex items-center">
-            <div className="relative">
-                <Button
-                    variant="outline"
-                    className="w-10 h-10 rounded-full ring-0 ring-primary/20"
-                    onClick={() => navigate("/dashboard/cart")}
-                >
-                    <ShoppingCart className="w-8 h-8 ring-0 ring-primary/20" />
-                </Button>
+  return (
+    <div className="relative flex shrink-0 items-center">
+      <IconButton
+        onClick={handleNavigate}
+        title="Ver carrito"
+        aria-label={`Ver carrito, ${cartItemsCount} productos`}
+      >
+        <ShoppingCart />
+      </IconButton>
 
-                {cartItemsCount > 0 && (
-                    <div className="absolute -bottom-1 -left-1 bg-sky-500 text-white text-[11px] font-bold leading-none min-w-5 h-5 px-1 rounded-full flex items-center justify-center">{cartItemsCount}
-                    </div>
-                )}
-            </div>
-        </div>
-    )
-}
+      {cartItemsCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="
+            pointer-events-none
+            absolute -top-1.5 -right-1.5
+            flex h-5 min-w-5
+            items-center justify-center
+            rounded-full px-1
+            bg-[#1679ae] text-white
+            text-[10px] font-bold leading-none
+            ring-2 ring-white
+            dark:bg-[#2b9ad5]
+            dark:text-slate-950
+            dark:ring-slate-900
+            animate-in fade-in zoom-in-75
+            duration-200
+          "
+        >
+          {cartItemsCount > 99 ? "99+" : cartItemsCount}
+        </span>
+      )}
+    </div>
+  );
+};
 
-export default Cart
+export default Cart;

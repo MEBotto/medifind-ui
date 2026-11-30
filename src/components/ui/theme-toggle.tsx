@@ -1,7 +1,6 @@
 import { Moon, Sun, Monitor } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { useTheme } from "@/components/ui/theme-context";
-import { cn } from "@/lib/utils";
 
 interface ThemeToggleProps {
   className?: string;
@@ -37,42 +36,19 @@ export default function ModeToggle({ className }: ThemeToggleProps) {
   };
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon"
+    <IconButton
       onClick={handleToggle}
       title={`Tema: ${currentTheme.label}. Cambiar a ${nextTheme.label.toLowerCase()}`}
       aria-label={`Tema actual: ${currentTheme.label}. Cambiar a ${nextTheme.label.toLowerCase()}`}
-      className={cn(
-        "relative size-11 rounded-xl cursor-pointer",
-
-        // Light mode
-        "border-slate-200/80 bg-white/70",
-        "text-slate-700 backdrop-blur-md shadow-sm",
-        "hover:bg-white hover:text-[#1679ae]",
-
-        // Dark mode
-        "dark:border-white/10 dark:bg-white/10",
-        "dark:text-slate-200",
-        "dark:hover:bg-white/20",
-        "dark:hover:text-[#65c5f5]",
-
-        // Animation
-        "transition-all duration-200",
-        "active:scale-90",
-
-        className,
-      )}
+      className={className}
     >
       <Icon
         key={theme}
         className="
-          size-5!
           animate-in fade-in zoom-in-75
           duration-200
         "
       />
-    </Button>
+    </IconButton>
   );
 }
