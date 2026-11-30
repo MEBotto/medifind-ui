@@ -1,14 +1,16 @@
 import { LoaderCircle } from "lucide-react";
 
-import { ProductCard } from "@/features/catalog/components/ProductCard";
-
-import { ProductCardSkeleton } from "@/features/catalog/components/ProductCardSkeleton";
-
-import type { DemoProduct } from "@/features/catalog/demoProducts";
-
 import { HomeSectionHeader } from "./HomeSectionHeader";
 import { HomeActiveFilters } from "./HomeActiveFilters";
 import { HomeProductsEmpty } from "./HomeProductsEmpty";
+
+import { ProductListingsGrid } from "@/features/catalog/components/ProductListingsGrid";
+import { ProductListingsCarousel } from "@/features/catalog/components/ProductListingsCarousel";
+
+import {
+  toProductListing,
+  type DemoProduct,
+} from "@/features/catalog/demoProducts";
 
 import type { HomeActiveFilter, HomeFilterType } from "../types/home.types";
 
@@ -28,28 +30,43 @@ interface HomeFeaturedProductsProps {
   onAddToCart: () => void;
 }
 
-const gridClassName = `
-  grid grid-cols-1 gap-5
-  min-[760px]:grid-cols-2
-  lg:grid-cols-3
-  min-[1400px]:grid-cols-4
-`;
+const FEATURED_PRODUCTS_LIMIT = 12;
+
+const FEATURED_AUTOPLAY_DELAY = 5000;
 
 export function HomeFeaturedProducts({
   products,
   title,
   description,
   filters,
+
   isLoading = false,
   isDebouncing = false,
+
   onRemoveFilter,
   onClearFilters,
   onAddToCart,
 }: HomeFeaturedProductsProps) {
+  const listings = products.map(toProductListing);
+
+  const hasFilters = filters.length > 0;
+
+  const showCarousel = !hasFilters && !isDebouncing;
+
+  const featuredListings = listings.slice(0, FEATURED_PRODUCTS_LIMIT);
+
   return (
-    <div className="space-y-5" aria-busy={isLoading || isDebouncing}>
+    <section
+      className="min-w-0 space-y-5"
+      aria-busy={isLoading || isDebouncing}
+    >
       {/* Section header */}
-      <HomeSectionHeader title={title} description={description} />
+      <HomeSectionHeader
+        title={title}
+        description={description}
+        actionLabel="Ver todos"
+        actionHref={showCarousel ? "/dashboard/products" : undefined}
+      />
 
       {/* Active filters */}
       <HomeActiveFilters
@@ -64,12 +81,12 @@ export function HomeFeaturedProducts({
           role="status"
           className="
             flex items-center gap-2
-            text-xs text-brand-text
+            text-sm text-muted-foreground
           "
         >
           <LoaderCircle
             className="
-              size-3.5 animate-spin
+              size-4 animate-spin text-brand-text
               motion-reduce:animate-none
             "
           />
@@ -77,26 +94,31 @@ export function HomeFeaturedProducts({
         </div>
       )}
 
-      {/* Products */}
-      {isLoading ? (
-        <div className={gridClassName}>
-          {Array.from({ length: 4 }, (_, index) => (
-            <ProductCardSkeleton key={index} />
-          ))}
-        </div>
-      ) : products.length > 0 ? (
-        <div className={gridClassName}>
-          {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              handleAddToCart={onAddToCart}
-            />
-          ))}
-        </div>
+      {/* Featured products */}
+      {showCarousel ? (
+        <ProductListingsCarousel
+          listings={featuredListings}
+          onAddToCart={onAddToCart}
+          isLoading={isLoading}
+          skeletonCount={6}
+          ariaLabel="Productos destacados"
+          loop
+          autoplay
+          autoplayDelay={FEATURED_AUTOPLAY_DELAY}
+          showControls
+          showIndicators
+          animateEntrance
+        />
       ) : (
-        <HomeProductsEmpty onClearFilters={onClearFilters} />
+        /* Search and filter results */
+        <ProductListingsGrid
+          listings={listings}
+          isLoading={isLoading}
+          skeletonCount={6}
+          onAddToCart={onAddToCart}
+          emptyState={<HomeProductsEmpty onClearFilters={onClearFilters} />}
+        />
       )}
-    </div>
+    </section>
   );
 }

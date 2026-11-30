@@ -17,7 +17,8 @@ import { useSidebar } from "@/components/ui/sidebar-context";
 import {
   Home,
   User,
-  Heart,
+  Store,
+  Pill,
   ShoppingBag,
   FileText,
   LogOut,
@@ -29,17 +30,52 @@ import {
 
 import { useAppSelector } from "@/app/hooks";
 import { useLogout } from "@/features/auth/hooks/useLogout";
+
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
+
 import { cn } from "@/lib/utils";
 
 const sidebarItems = [
-  { icon: Home, label: "Inicio", href: "/dashboard" },
-  { icon: User, label: "Cuenta", href: "/dashboard/account" },
-  { icon: Heart, label: "Farmacias", href: "/dashboard/pharmacies" },
-  { icon: ShoppingBag, label: "Mis Pedidos", href: "/dashboard/orders" },
-  { icon: ShoppingCart, label: "Carrito", href: "/dashboard/cart" },
-  { icon: Box, label: "Mis Productos", href: "/dashboard/my_products" },
-  { icon: FileText, label: "Informe", href: "/dashboard/reports" },
+  {
+    icon: Home,
+    label: "Inicio",
+    href: "/dashboard",
+  },
+  {
+    icon: Pill,
+    label: "Productos",
+    href: "/dashboard/products",
+  },
+  {
+    icon: Store,
+    label: "Farmacias",
+    href: "/dashboard/pharmacies",
+  },
+  {
+    icon: ShoppingCart,
+    label: "Carrito",
+    href: "/dashboard/cart",
+  },
+  {
+    icon: ShoppingBag,
+    label: "Mis Pedidos",
+    href: "/dashboard/orders",
+  },
+  {
+    icon: User,
+    label: "Cuenta",
+    href: "/dashboard/account",
+  },
+  {
+    icon: Box,
+    label: "Mis Productos",
+    href: "/dashboard/my_products",
+  },
+  {
+    icon: FileText,
+    label: "Informe",
+    href: "/dashboard/reports",
+  },
 ];
 
 const menuButtonStyles = cn(
@@ -57,6 +93,7 @@ const menuLabelStyles = cn(
 
 const AppSidebar = () => {
   const navigate = useNavigate();
+
   const { logout, isLoggingOut } = useLogout();
 
   const session = useAppSelector((state) => state.auth.session);
@@ -139,6 +176,7 @@ const AppSidebar = () => {
           className="
             flex h-full w-full items-center
             px-4 overflow-hidden cursor-pointer
+
             focus-visible:outline-none
             focus-visible:ring-2
             focus-visible:ring-inset

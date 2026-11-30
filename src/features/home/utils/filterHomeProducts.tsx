@@ -1,9 +1,9 @@
 import type { DemoProduct } from "@/features/catalog/demoProducts";
 import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
 
-import { normalizeText } from "@/lib/normalizeText";
-
 import type { HomeCategory } from "../types/home.types";
+
+import { normalizeText } from "@/lib/normalizeText";
 
 interface FilterHomeProductsOptions {
   searchTerm: string;
@@ -11,12 +11,12 @@ interface FilterHomeProductsOptions {
   pharmacy: PharmacyCardData | null;
 }
 
-const demoCategoryMapping: Record<string, string[]> = {
-  medicamentos: ["Medicamento"],
-  "cuidado-personal": ["Cuidado personal"],
-  vitaminas: ["Vitaminas"],
-  dermocosmetica: ["Cosmético"],
-  "primeros-auxilios": ["Primeros auxilios"],
+const categoryMapping: Record<string, string> = {
+  medicamentos: "CAT-001",
+  "cuidado-personal": "CAT-002",
+  vitaminas: "CAT-003",
+  dermocosmetica: "CAT-004",
+  "primeros-auxilios": "CAT-005",
 };
 
 export function filterHomeProducts(
@@ -25,15 +25,11 @@ export function filterHomeProducts(
 ): DemoProduct[] {
   const normalizedSearch = normalizeText(searchTerm);
 
-  const isSearching = normalizedSearch.length >= 2;
-
-  const pharmacyName = pharmacy
-    ? normalizeText(pharmacy.name.replace(/^Farmacia\s+/i, ""))
-    : null;
+  const hasSearch = normalizedSearch.length >= 2;
 
   return products.filter((product) => {
-    const matchesSearch =
-      !isSearching ||
+    // Search
+    const searchableText = normalizeText(
       [
         product.id,
         product.name,
@@ -41,18 +37,24 @@ export function filterHomeProducts(
         product.laboratory,
         product.category,
         product.format,
+        product.presentation,
         product.pharmacy,
         `${product.dosage} ${product.magnitude}`,
-      ].some((value) => normalizeText(value).includes(normalizedSearch));
+      ].join(" "),
+    );
 
+    const matchesSearch =
+      !hasSearch ||
+      normalizedSearch
+        .split(/\s+/)
+        .every((term) => searchableText.includes(term));
+
+    // Category
     const matchesCategory =
-      !category ||
-      (demoCategoryMapping[category.id] ?? []).includes(product.category);
+      !category || product.categoryId === categoryMapping[category.id];
 
-    const matchesPharmacy =
-      !pharmacyName ||
-      normalizeText(product.pharmacy.replace(/^Farmacia\s+/i, "")) ===
-        pharmacyName;
+    // Pharmacy
+    const matchesPharmacy = !pharmacy || product.pharmacyId === pharmacy.id;
 
     return matchesSearch && matchesCategory && matchesPharmacy;
   });
