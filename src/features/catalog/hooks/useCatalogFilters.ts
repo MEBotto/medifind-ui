@@ -26,6 +26,7 @@ export function useCatalogFilters(
   listings: readonly CatalogListing[],
   pageSize = CATALOG_PAGE_SIZE,
   mode: CatalogMode = "global",
+  enabled = true,
 ) {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(
@@ -42,6 +43,7 @@ export function useCatalogFilters(
   const isDebouncing = searchTerm.trim() !== filters.search;
 
   useEffect(() => {
+    if (!enabled) return;
     if (
       debouncedSearch !== searchTerm ||
       debouncedSearch.trim() === filters.search
@@ -56,7 +58,14 @@ export function useCatalogFilters(
         }),
       { replace: true },
     );
-  }, [debouncedSearch, searchTerm, filters.search, setSearchParams, mode]);
+  }, [
+    enabled,
+    debouncedSearch,
+    searchTerm,
+    filters.search,
+    setSearchParams,
+    mode,
+  ]);
 
   const updateFilters = (
     updater: (current: CatalogFilters) => CatalogFilters,

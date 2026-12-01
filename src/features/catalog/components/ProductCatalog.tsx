@@ -32,6 +32,8 @@ import { useCatalogFilters } from "@/features/catalog/hooks/useCatalogFilters";
 import { usePublicCatalogFilters } from "@/features/catalog/hooks/usePublicCatalogFilters";
 import { useCatalogGridColumns } from "@/features/catalog/hooks/useCatalogGridColumns";
 
+import { LocationSearchBanner } from "@/features/location/components/LocationSearchBanner";
+
 interface ProductCatalogProps {
   listings?: readonly CatalogListing[];
 
@@ -80,7 +82,7 @@ export function ProductCatalog({
   const pageSize = columns * rowsPerPage;
 
   // Local catalog
-  const localCatalog = useCatalogFilters(listings, pageSize, mode);
+  const localCatalog = useCatalogFilters(listings, pageSize, mode, !remote);
 
   // Remote catalog
   const remoteCatalog = usePublicCatalogFilters({
@@ -281,6 +283,8 @@ export function ProductCatalog({
         isDebouncing={isUpdating}
       />
 
+      {remote && !isPharmacyCatalog && <LocationSearchBanner />}
+
       {/* Price information */}
       <div
         className="
@@ -381,6 +385,7 @@ export function ProductCatalog({
           <CatalogResultsToolbar
             mode={mode}
             remote={remote}
+            hasLocation={remote && remoteCatalog.isLocationEnabled}
             total={total}
             pharmaciesCount={pharmaciesCount}
             sort={filters.sort}
@@ -460,6 +465,8 @@ export function ProductCatalog({
                 emptyState={
                   <CatalogEmptyState
                     hasFilters={hasFilters}
+                    hasLocation={remote && remoteCatalog.isLocationEnabled}
+                    radiusKm={remoteCatalog.radiusKm}
                     onClearFilters={clearFilters}
                   />
                 }

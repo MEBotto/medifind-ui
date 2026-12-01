@@ -19,6 +19,11 @@ import { ProductPharmacyComparison } from "@/features/catalog/components/Product
 import { ProductCoverageNotice } from "@/features/catalog/components/ProductCoverageNotice";
 import { ProductSpecifications } from "@/features/catalog/components/ProductSpecifications";
 
+import { LocationSearchBanner } from "@/features/location/components/LocationSearchBanner";
+
+import { useLocation } from "@/features/location/hooks/useLocation";
+import { useProductPharmacies } from "@/features/catalog/hooks/useProductPharmacies";
+
 import { getProductName } from "@/features/catalog/utils/getProductName";
 
 import { priceToCents } from "@/features/cart/priceToCents";
@@ -141,38 +146,86 @@ export default function ProductDetailPage() {
 
   const isValidProductId = Boolean(productId && UUID_REGEX.test(productId));
 
+  // Global location
+
+  const { locationParams } = useLocation();
+
   // Product information
 
   const {
     currentData: product,
+
     isLoading: isLoadingProduct,
     isFetching: isFetchingProduct,
+
     isError: isProductError,
     error: productError,
+
     refetch: refetchProduct,
   } = useGetCatalogProductQuery(productId ?? "", {
     skip: !isValidProductId,
+
     refetchOnMountOrArgChange: true,
   });
 
-  // Pharmacies offering this product
+  const canFetchOffers = isValidProductId && Boolean(product);
+
+  // Pharmacy comparison
 
   const {
-    currentData: pharmaciesResponse,
-    isLoading: isLoadingPharmacies,
+    pharmacies,
+
+    total: availableCount,
+
+    hasMorePharmacies,
+
+    sort,
+    setSort,
+
+    isLocationEnabled,
+    radiusKm,
+
     isFetching: isFetchingPharmacies,
-    isError: isPharmaciesError,
+
+    isInitialLoading: isLoadingOffers,
+
+    hasError: hasOffersError,
+
     refetch: refetchPharmacies,
+  } = useProductPharmacies({
+    productId,
+
+    enabled: canFetchOffers,
+  });
+
+  // Independent price statistics query.
+  // RTK Query shares the cache when the comparison
+  // uses the same query parameters.
+
+  const {
+    currentData: priceSummaryResponse,
+
+    isLoading: isLoadingPriceSummary,
+    isFetching: isFetchingPriceSummary,
+
+    isError: isPriceSummaryError,
+
+    refetch: refetchPriceSummary,
   } = useGetProductPharmaciesQuery(
     {
       productId: productId ?? "",
+
+      ...locationParams,
+
       orderBy: "price",
       order: "ASC",
+
       page: 1,
       limit: 50,
     },
     {
-      skip: !isValidProductId || !product,
+      skip: !canFetchOffers,
+
       refetchOnMountOrArgChange: true,
     },
   );
@@ -206,26 +259,27 @@ export default function ProductDetailPage() {
     return <ProductDetailNotFound />;
   }
 
-  // Pharmacy availability
+  // Price statistics
 
-  const pharmacies = pharmaciesResponse?.pharmacies ?? [];
+  const priceSummaryPharmacies = priceSummaryResponse?.pharmacies ?? [];
 
-  const isLoadingOffers =
-    !pharmaciesResponse && (isLoadingPharmacies || isFetchingPharmacies);
+  const priceSummaryTotal = priceSummaryResponse?.pagination.total ?? 0;
 
-  const hasOffersError = isPharmaciesError && !pharmaciesResponse;
+  const loadingPriceSummary =
+    !priceSummaryResponse && (isLoadingPriceSummary || isFetchingPriceSummary);
 
-  const availablePharmacies = pharmacies.filter((item) => item.available);
+  const hasPriceSummaryError = isPriceSummaryError && !priceSummaryResponse;
 
-  const availableCount = pharmaciesResponse?.pagination.total ?? 0;
+  const hasCompletePriceSummary =
+    priceSummaryResponse !== undefined &&
+    priceSummaryTotal <= priceSummaryPharmacies.length;
 
-  const prices = availablePharmacies
+  const prices = priceSummaryPharmacies
+    .filter((item) => item.available)
     .map((item) => priceToCents(item.price))
     .filter((price): price is number => price !== null);
 
   const minPrice = prices.length > 0 ? Math.min(...prices) : null;
-
-  const hasMorePharmacies = availableCount > pharmacies.length;
 
   return (
     <div
@@ -269,18 +323,33 @@ export default function ProductDetailPage() {
               dark:border-slate-800
             "
           >
-            <p className="text-sm text-muted-foreground">Precio desde</p>
+            <p className="text-sm text-muted-foreground">
+              {isLocationEnabled ? "Precio desde cerca de vos" : "Precio desde"}
+            </p>
 
-            {isLoadingOffers ? (
+            {loadingPriceSummary ? (
               <div className="space-y-3">
                 <Skeleton className="h-10 w-40" />
 
                 <Skeleton className="h-4 w-56 max-w-full" />
               </div>
-            ) : hasOffersError ? (
-              <p className="text-sm text-muted-foreground">
-                No pudimos consultar los precios.
-              </p>
+            ) : hasPriceSummaryError ? (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  No pudimos consultar los precios.
+                </p>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void refetchPriceSummary()}
+                  className="cursor-pointer gap-2"
+                >
+                  <RefreshCw className="size-4" />
+                  Reintentar
+                </Button>
+              </div>
             ) : (
               <>
                 <p
@@ -291,7 +360,9 @@ export default function ProductDetailPage() {
                 >
                   {minPrice !== null
                     ? formatPriceFromCents(minPrice)
-                    : "Consultar precio"}
+                    : priceSummaryTotal > 0
+                      ? "Consultar precio"
+                      : "Sin disponibilidad"}
                 </p>
 
                 <p className="text-xs text-muted-foreground">
@@ -300,16 +371,18 @@ export default function ProductDetailPage() {
 
                 <p
                   className={
-                    availableCount > 0
+                    priceSummaryTotal > 0
                       ? "text-sm font-medium text-emerald-600 dark:text-emerald-400"
                       : "text-sm font-medium text-muted-foreground"
                   }
                 >
-                  {availableCount > 0
-                    ? `Disponible en ${availableCount} ${
-                        availableCount === 1 ? "farmacia" : "farmacias"
-                      }`
-                    : "Sin disponibilidad informada"}
+                  {priceSummaryTotal > 0
+                    ? `Disponible en ${priceSummaryTotal} ${
+                        priceSummaryTotal === 1 ? "farmacia" : "farmacias"
+                      }${isLocationEnabled ? ` dentro de ${radiusKm} km` : ""}`
+                    : isLocationEnabled
+                      ? `Sin disponibilidad dentro de ${radiusKm} km`
+                      : "Sin disponibilidad informada"}
                 </p>
               </>
             )}
@@ -318,22 +391,27 @@ export default function ProductDetailPage() {
       </section>
 
       {/* Price statistics */}
-      {isLoadingOffers ? (
+      {loadingPriceSummary ? (
         <div className="grid gap-4 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, index) => (
             <Skeleton key={index} className="h-28 rounded-2xl" />
           ))}
         </div>
-      ) : !hasOffersError && !hasMorePharmacies ? (
-        <ProductPriceSummary pharmacies={pharmacies} />
+      ) : !hasPriceSummaryError &&
+        hasCompletePriceSummary &&
+        priceSummaryPharmacies.length > 0 ? (
+        <ProductPriceSummary pharmacies={priceSummaryPharmacies} />
       ) : null}
 
       {/* Coverage information */}
       <ProductCoverageNotice />
 
+      {/* Location search */}
+      <LocationSearchBanner />
+
       {/* Pharmacy comparison */}
       {isLoadingOffers ? (
-        <section className="space-y-3">
+        <section aria-busy="true" className="space-y-3">
           <h2 className="text-xl font-semibold sm:text-2xl">
             Compará precios entre farmacias
           </h2>
@@ -361,6 +439,12 @@ export default function ProductDetailPage() {
             key={product.id}
             product={product}
             pharmacies={pharmacies}
+            hasLocation={isLocationEnabled}
+            radiusKm={radiusKm}
+            sort={sort}
+            onSortChange={setSort}
+            isFetching={isFetchingPharmacies}
+            hasMorePharmacies={hasMorePharmacies}
           />
         </>
       )}

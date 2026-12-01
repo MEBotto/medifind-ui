@@ -26,9 +26,11 @@ import { FavoritePharmacies } from "@/features/favorites/components/FavoritePhar
 
 import { useFavoritePharmacies } from "@/features/favorites/hooks/useFavoritePharmacies";
 
-import { useGetPublicPharmaciesQuery } from "@/features/pharmacies/publicPharmacyApi";
+import { usePublicPharmacies } from "@/features/pharmacies/hooks/usePublicPharmacies";
 
-import { mapPublicPharmacy } from "@/features/pharmacies/utils/mapPublicPharmacy";
+import { useLocation } from "@/features/location/hooks/useLocation";
+
+import { LocationSearchBanner } from "@/features/location/components/LocationSearchBanner";
 
 import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
 
@@ -75,7 +77,25 @@ const PharmaciesPage = () => {
 
   const [activeFilter, setActiveFilter] = useState<PharmacyFilter>("all");
 
-  const [page, setPage] = useState(1);
+  const { locationParams, hasLocation, radiusKm } = useLocation();
+
+  const locationKey = locationParams
+    ? `${locationParams.lat}:${locationParams.lng}:${locationParams.radiusKm}`
+    : "global";
+
+  const [pagination, setPagination] = useState({
+    page: 1,
+    locationKey,
+  });
+
+  const page = pagination.locationKey === locationKey ? pagination.page : 1;
+
+  const setPage = (nextPage: number) => {
+    setPagination({
+      page: nextPage,
+      locationKey,
+    });
+  };
 
   const isFavoritesView = activeFilter === "favorites";
 
@@ -88,33 +108,19 @@ const PharmaciesPage = () => {
 
   // Remote pharmacies
 
-  const {
-    currentData: response,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useGetPublicPharmaciesQuery(
-    {
-      search: normalizedSearch || undefined,
+  const { response, pharmacies, isLoading, isFetching, isError, refetch } =
+    usePublicPharmacies({
+      filters: {
+        search: normalizedSearch || undefined,
 
-      openNow: activeFilter === "open" ? true : undefined,
+        openNow: activeFilter === "open" ? true : undefined,
 
-      page,
-      limit: PAGE_SIZE,
-    },
-    {
+        page,
+        limit: PAGE_SIZE,
+      },
+
       skip: isFavoritesView,
-
-      refetchOnMountOrArgChange: true,
-
-      pollingInterval: 60_000,
-
-      skipPollingIfUnfocused: true,
-    },
-  );
-
-  const pharmacies = response?.data.map(mapPublicPharmacy) ?? [];
+    });
 
   const total = response?.total ?? 0;
 
@@ -182,6 +188,8 @@ const PharmaciesPage = () => {
           Encontrá farmacias y consultá sus productos y horarios de atención.
         </p>
       </header>
+
+      {!isFavoritesView && <LocationSearchBanner />}
 
       {/* Search and filters */}
       <div
@@ -379,7 +387,9 @@ const PharmaciesPage = () => {
 
             {response && (
               <span className="text-xs text-muted-foreground">
-                Ordenadas por nombre
+                {hasLocation
+                  ? "Ordenadas por cercanía"
+                  : "Ordenadas por nombre"}
               </span>
             )}
           </div>
@@ -480,7 +490,9 @@ const PharmaciesPage = () => {
                   </h3>
 
                   <p className="text-sm text-muted-foreground">
-                    Probá buscando otro nombre o modificando los filtros.
+                    {hasLocation
+                      ? `No encontramos farmacias que coincidan con tu búsqueda dentro de un radio de ${radiusKm} km. Probá ampliando el radio o modificando los filtros.`
+                      : "Probá buscando otro nombre o modificando los filtros."}
                   </p>
                 </div>
 

@@ -93,11 +93,23 @@ export interface PublicListingsQuery {
 
   available?: boolean;
 
-  orderBy?: "name" | "price" | "updatedAt";
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+
+  orderBy?: "name" | "price" | "updatedAt" | "distance";
   order?: "ASC" | "DESC";
 
   page?: number;
   limit?: number;
+}
+
+export interface PublicCatalogFiltersQuery {
+  pharmacyId?: string;
+
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
 }
 
 export interface PublicListingsResponse {
@@ -194,8 +206,14 @@ export const catalogApi = baseApi
       }),
 
       // Get public catalog filter options
-      getCatalogFilters: builder.query<PublicCatalogFiltersResponse, void>({
-        query: () => "/catalog/filters",
+      getCatalogFilters: builder.query<
+        PublicCatalogFiltersResponse,
+        PublicCatalogFiltersQuery | void
+      >({
+        query: (params) => ({
+          url: "/catalog/filters",
+          params: params || undefined,
+        }),
 
         providesTags: ["Catalog", "CatalogFilters"],
 

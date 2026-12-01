@@ -97,10 +97,17 @@ export const CATALOG_SORT_OPTIONS: {
 export function getCatalogSortOptions(
   mode: CatalogMode = "global",
   remote = false,
+  hasLocation = false,
 ) {
   return CATALOG_SORT_OPTIONS.filter((option) => {
-    if ((mode === "pharmacy" || remote) && option.value === "distance-asc") {
-      return false;
+    if (option.value === "distance-asc") {
+      if (mode === "pharmacy") {
+        return false;
+      }
+
+      if (remote && !hasLocation) {
+        return false;
+      }
     }
 
     if (remote && option.value === "relevance") {

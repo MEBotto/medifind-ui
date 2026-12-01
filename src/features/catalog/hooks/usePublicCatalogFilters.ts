@@ -27,6 +27,8 @@ import {
   type CatalogMode,
 } from "../types/catalogFilters.types";
 
+import { useLocation } from "@/features/location/hooks/useLocation";
+
 const SEARCH_DEBOUNCE = 400;
 
 const MAX_SEARCH_LENGTH = 100;
@@ -48,20 +50,29 @@ const EMPTY_LISTINGS: CatalogListing[] = [];
 
 // Normalize sorting to supported backend options
 
-function normalizeSort(sort: CatalogSort): CatalogSort {
-  if (sort === "distance-asc" || sort === "relevance") {
+function normalizeSort(sort: CatalogSort, hasLocation = false): CatalogSort {
+  if (sort === "relevance") {
+    return "name-asc";
+  }
+
+  if (sort === "distance-asc" && !hasLocation) {
     return "name-asc";
   }
 
   return sort;
 }
-
 // Convert frontend sorting to backend parameters
 
 function getSortParams(
   sort: CatalogSort,
 ): Pick<PublicListingsQuery, "orderBy" | "order"> {
   switch (sort) {
+    case "distance-asc":
+      return {
+        orderBy: "distance",
+        order: "ASC",
+      };
+
     case "price-asc":
       return {
         orderBy: "price",
@@ -130,7 +141,10 @@ function serializePrice(price: number | null): string | undefined {
 
 // Normalize catalog filters
 
-function normalizeFilters(filters: CatalogFilters): CatalogFilters {
+function normalizeFilters(
+  filters: CatalogFilters,
+  hasLocation = false,
+): CatalogFilters {
   let minPrice = sanitizePrice(filters.minPrice);
 
   let maxPrice = sanitizePrice(filters.maxPrice);
@@ -153,7 +167,7 @@ function normalizeFilters(filters: CatalogFilters): CatalogFilters {
     minPrice,
     maxPrice,
 
-    sort: normalizeSort(filters.sort),
+    sort: normalizeSort(filters.sort, hasLocation),
 
     page: Math.max(1, Math.min(filters.page, MAX_PAGE)),
   };
@@ -176,6 +190,17 @@ export function usePublicCatalogFilters({
 }: UsePublicCatalogFiltersOptions = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const { hasLocation, locationParams, radiusKm } = useLocation();
+
+  const isLocationEnabled =
+    mode === "global" && hasLocation && locationParams !== undefined;
+
+  const geoParams = isLocationEnabled ? locationParams : undefined;
+
+  const locationKey = geoParams
+    ? `${geoParams.lat}:${geoParams.lng}:${geoParams.radiusKm}`
+    : "global";
+
   // Validate pharmacy context
 
   const hasValidPharmacy =
@@ -186,9 +211,43 @@ export function usePublicCatalogFilters({
   // URL filters
 
   const filters = useMemo(
-    () => normalizeFilters(readCatalogFilters(searchParams, mode)),
-    [searchParams, mode],
+    () =>
+      normalizeFilters(
+        readCatalogFilters(searchParams, mode),
+        isLocationEnabled,
+      ),
+    [searchParams, mode, isLocationEnabled],
   );
+
+  const [previousLocationKey, setPreviousLocationKey] = useState(locationKey);
+
+  const locationChanged = previousLocationKey !== locationKey;
+
+  const effectivePage = locationChanged ? 1 : filters.page;
+
+  useEffect(() => {
+    if (!queryEnabled || !locationChanged) {
+      return;
+    }
+
+    setSearchParams(
+      (previous) =>
+        writeCatalogFilters(
+          normalizeFilters(
+            {
+              ...readCatalogFilters(previous, mode),
+              page: 1,
+            },
+            isLocationEnabled,
+          ),
+        ),
+      { replace: true },
+    );
+  }, [queryEnabled, locationChanged, mode, isLocationEnabled, setSearchParams]);
+
+  if (queryEnabled && locationChanged && filters.page === 1) {
+    setPreviousLocationKey(locationKey);
+  }
 
   // Search draft
 
@@ -207,7 +266,9 @@ export function usePublicCatalogFilters({
   // Synchronize debounced search with URL
 
   useEffect(() => {
-    if (!queryEnabled) return;
+    if (!queryEnabled || locationChanged) {
+      return;
+    }
 
     if (
       debouncedSearch !== searchTerm ||
@@ -219,24 +280,28 @@ export function usePublicCatalogFilters({
     setSearchParams(
       (previous) =>
         writeCatalogFilters(
-          normalizeFilters({
-            ...readCatalogFilters(previous, mode),
+          normalizeFilters(
+            {
+              ...readCatalogFilters(previous, mode),
 
-            search: debouncedSearch.trim(),
+              search: debouncedSearch.trim(),
 
-            page: 1,
-          }),
+              page: 1,
+            },
+            isLocationEnabled,
+          ),
         ),
-
       { replace: true },
     );
   }, [
     queryEnabled,
+    locationChanged,
     debouncedSearch,
     searchTerm,
     filters.search,
     setSearchParams,
     mode,
+    isLocationEnabled,
   ]);
 
   // Update URL filters
@@ -247,16 +312,21 @@ export function usePublicCatalogFilters({
     setSearchParams((previous) =>
       writeCatalogFilters(
         normalizeFilters(
-          updater(normalizeFilters(readCatalogFilters(previous, mode))),
+          updater(
+            normalizeFilters(
+              readCatalogFilters(previous, mode),
+              isLocationEnabled,
+            ),
+          ),
+          isLocationEnabled,
         ),
       ),
     );
   };
-
-  // Fetch global catalog filter options
+  // Fetch catalog filter options
 
   const {
-    data: remoteFilterOptions,
+    currentData: remoteFilterOptions,
 
     isLoading: isLoadingFilters,
 
@@ -267,11 +337,14 @@ export function usePublicCatalogFilters({
     error: filtersError,
 
     refetch: refetchFilters,
-  } = useGetCatalogFiltersQuery(undefined, {
-    skip: !queryEnabled || filterOptions !== undefined,
+  } = useGetCatalogFiltersQuery(
+    mode === "pharmacy" ? { pharmacyId } : geoParams,
+    {
+      skip: !queryEnabled || filterOptions !== undefined,
 
-    refetchOnMountOrArgChange: 300,
-  });
+      refetchOnMountOrArgChange: 300,
+    },
+  );
 
   // Resolve filter options
 
@@ -308,13 +381,15 @@ export function usePublicCatalogFilters({
 
       available: filters.availableOnly ? true : undefined,
 
+      ...geoParams,
+
       ...getSortParams(filters.sort),
 
-      page: filters.page,
+      page: effectivePage,
 
       limit: Math.min(Math.max(Math.floor(pageSize), 1), MAX_PAGE_SIZE),
     }),
-    [filters, pageSize, mode, pharmacyId],
+    [filters, pageSize, mode, pharmacyId, geoParams, effectivePage],
   );
 
   // Fetch paginated catalog listings
@@ -345,37 +420,41 @@ export function usePublicCatalogFilters({
 
   const totalPages = Math.max(1, currentData?.pagination.pages ?? 1);
 
-  const currentPage = filters.page;
+  const currentPage = effectivePage;
 
   // Correct invalid pages after receiving results
 
   useEffect(() => {
-    if (!queryEnabled || !currentData) {
+    if (!queryEnabled || !currentData || locationChanged) {
       return;
     }
 
-    if (filters.page <= totalPages) {
+    if (currentPage <= totalPages) {
       return;
     }
 
     setSearchParams(
       (previous) =>
         writeCatalogFilters(
-          normalizeFilters({
-            ...readCatalogFilters(previous, mode),
+          normalizeFilters(
+            {
+              ...readCatalogFilters(previous, mode),
 
-            page: totalPages,
-          }),
+              page: totalPages,
+            },
+            isLocationEnabled,
+          ),
         ),
-
       { replace: true },
     );
   }, [
     queryEnabled,
     currentData,
-    filters.page,
+    currentPage,
     totalPages,
     mode,
+    isLocationEnabled,
+    locationChanged,
     setSearchParams,
   ]);
 
@@ -464,7 +543,7 @@ export function usePublicCatalogFilters({
     updateFilters((current) => ({
       ...current,
 
-      sort: normalizeSort(sort),
+      sort: normalizeSort(sort, isLocationEnabled),
 
       page: 1,
     }));
@@ -530,6 +609,10 @@ export function usePublicCatalogFilters({
   return {
     filters,
     options,
+
+    // Location
+    isLocationEnabled,
+    radiusKm,
 
     searchTerm,
     setSearchTerm,

@@ -16,6 +16,7 @@ import {
 interface CatalogResultsToolbarProps {
   mode?: CatalogMode;
   remote?: boolean;
+  hasLocation?: boolean;
 
   total: number;
   pharmaciesCount?: number;
@@ -29,6 +30,7 @@ interface CatalogResultsToolbarProps {
 export function CatalogResultsToolbar({
   mode = "global",
   remote = false,
+  hasLocation = false,
 
   total,
   pharmaciesCount,
@@ -42,7 +44,7 @@ export function CatalogResultsToolbar({
 
   const isPharmacyCatalog = mode === "pharmacy";
 
-  const sortOptions = getCatalogSortOptions(mode, remote);
+  const sortOptions = getCatalogSortOptions(mode, remote, hasLocation);
 
   const selectedSort = sortOptions.some((option) => option.value === sort)
     ? sort

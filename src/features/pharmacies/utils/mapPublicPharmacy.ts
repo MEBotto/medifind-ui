@@ -18,7 +18,7 @@ export function mapPublicPharmacy(
     lat: pharmacy.lat,
     lng: pharmacy.lng,
 
-    distanceKm: null,
+    distanceKm: pharmacy.distanceKm ?? null,
 
     isOpen: pharmacy.isOpen,
     onDuty: pharmacy.onDuty,

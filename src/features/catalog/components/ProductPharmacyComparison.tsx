@@ -8,14 +8,26 @@ import { priceToCents } from "@/features/cart/priceToCents";
 
 import type { CatalogProduct, ProductAvailability } from "../catalogApi";
 
-type ComparisonSort = "price-asc" | "price-desc" | "distance" | "name";
+import type { ProductPharmacySort } from "../hooks/useProductPharmacies";
 
 interface ProductPharmacyComparisonProps {
   product: CatalogProduct;
+
   pharmacies: readonly ProductAvailability[];
+
   title?: string;
   description?: string;
+
   showFilters?: boolean;
+
+  hasLocation?: boolean;
+  radiusKm?: number;
+
+  sort?: ProductPharmacySort;
+  onSortChange?: (sort: ProductPharmacySort) => void;
+
+  isFetching?: boolean;
+  hasMorePharmacies?: boolean;
 }
 
 function compareNumbers(
@@ -33,29 +45,63 @@ function compareNumbers(
 export function ProductPharmacyComparison({
   product,
   pharmacies,
-  title = "Compará precios entre farmacias",
-  description = "Elegí la farmacia que mejor se adapte a tus necesidades.",
-  showFilters = true,
-}: ProductPharmacyComparisonProps) {
-  const [sort, setSort] = useState<ComparisonSort>("price-asc");
 
-  const [availableOnly, setAvailableOnly] = useState(false);
+  title = "Compará precios entre farmacias",
+
+  description = "Elegí la farmacia que mejor se adapte a tus necesidades.",
+
+  showFilters = true,
+
+  hasLocation = false,
+  radiusKm,
+
+  sort: controlledSort,
+  onSortChange,
+
+  isFetching = false,
+  hasMorePharmacies = false,
+}: ProductPharmacyComparisonProps) {
+  const [localSort, setLocalSort] = useState<ProductPharmacySort>("price-asc");
+
+  const selectedSort = controlledSort ?? localSort;
+
+  const sort =
+    selectedSort === "distance" && !hasLocation ? "price-asc" : selectedSort;
+
+  const isRemoteSort = onSortChange !== undefined;
+
+  const handleSortChange = (value: ProductPharmacySort) => {
+    if (onSortChange) {
+      onSortChange(value);
+      return;
+    }
+
+    setLocalSort(value);
+  };
+
+  // Best price
 
   const bestPrice = useMemo(() => {
+    if (hasMorePharmacies && sort !== "price-asc") {
+      return null;
+    }
+
     const prices = pharmacies
       .filter((item) => item.available)
       .map((item) => priceToCents(item.price))
       .filter((price): price is number => price !== null);
 
     return prices.length > 0 ? Math.min(...prices) : null;
-  }, [pharmacies]);
+  }, [pharmacies, hasMorePharmacies, sort]);
 
-  const filteredPharmacies = useMemo(() => {
-    const result = pharmacies.filter(
-      (item) => !availableOnly || item.available,
-    );
+  // Sort local results only when required
 
-    return result.sort((a, b) => {
+  const sortedPharmacies = useMemo(() => {
+    if (isRemoteSort) {
+      return pharmacies;
+    }
+
+    return [...pharmacies].sort((a, b) => {
       let comparison = 0;
 
       switch (sort) {
@@ -85,17 +131,19 @@ export function ProductPharmacyComparison({
 
       return comparison || a.pharmacy.name.localeCompare(b.pharmacy.name, "es");
     });
-  }, [pharmacies, sort, availableOnly]);
+  }, [pharmacies, sort, isRemoteSort]);
 
   return (
-    <section className="min-w-0 space-y-4">
+    <section aria-busy={isFetching} className="min-w-0 space-y-4">
+      {/* Header */}
       <div className="space-y-1">
         <h2 className="text-xl font-semibold sm:text-2xl">{title}</h2>
 
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
 
-      {showFilters && pharmacies.length > 0 && (
+      {/* Toolbar */}
+      {showFilters && (
         <div
           className="
             flex flex-wrap items-center justify-between
@@ -106,39 +154,25 @@ export function ProductPharmacyComparison({
             dark:bg-slate-900
           "
         >
-          <label
+          <div
             className="
-              flex cursor-pointer items-center gap-3
-              text-sm font-medium
+              flex flex-wrap items-center gap-2
+              text-sm text-muted-foreground
             "
           >
-            <input
-              type="checkbox"
-              role="switch"
-              checked={availableOnly}
-              onChange={(event) => setAvailableOnly(event.target.checked)}
-              className="peer sr-only"
-            />
-            <span
-              className="
-                relative h-6 w-11 shrink-0 rounded-full
-                bg-slate-300 transition-colors
+            <Store className="size-4" />
 
-                after:absolute after:top-0.5
-                after:left-0.5 after:size-5
-                after:rounded-full after:bg-white
-                after:shadow-sm after:transition-transform
+            <span>
+              <strong className="font-semibold text-foreground">
+                {sortedPharmacies.length}
+              </strong>{" "}
+              {sortedPharmacies.length === 1
+                ? "farmacia disponible"
+                : "farmacias disponibles"}
+            </span>
 
-                peer-checked:bg-brand
-                peer-checked:after:translate-x-5
-                peer-focus-visible:ring-2
-                peer-focus-visible:ring-brand/40
-
-                dark:bg-slate-700
-              "
-            />
-            Solo disponibles
-          </label>
+            {hasLocation && <span>· Dentro de {radiusKm} km</span>}
+          </div>
 
           <div className="flex items-center gap-2">
             <ArrowDownWideNarrow className="size-4 text-muted-foreground" />
@@ -147,7 +181,7 @@ export function ProductPharmacyComparison({
               aria-label="Ordenar farmacias"
               value={sort}
               onChange={(event) =>
-                setSort(event.target.value as ComparisonSort)
+                handleSortChange(event.target.value as ProductPharmacySort)
               }
               className="
                 h-10 cursor-pointer rounded-xl border
@@ -164,7 +198,7 @@ export function ProductPharmacyComparison({
 
               <option value="price-desc">Mayor precio</option>
 
-              <option value="distance">Más cercanas</option>
+              {hasLocation && <option value="distance">Más cercanas</option>}
 
               <option value="name">Nombre (A-Z)</option>
             </select>
@@ -172,20 +206,16 @@ export function ProductPharmacyComparison({
         </div>
       )}
 
-      <p
-        className="
-          flex items-center gap-2
-          text-sm text-muted-foreground
-        "
-      >
-        <Store className="size-4" />
-        {filteredPharmacies.length}{" "}
-        {filteredPharmacies.length === 1 ? "farmacia" : "farmacias"}
-      </p>
+      {isFetching && (
+        <p className="text-xs text-muted-foreground">
+          Actualizando farmacias...
+        </p>
+      )}
 
-      {filteredPharmacies.length > 0 ? (
+      {/* Pharmacy offers */}
+      {sortedPharmacies.length > 0 ? (
         <div className="space-y-3">
-          {filteredPharmacies.map((availability) => (
+          {sortedPharmacies.map((availability) => (
             <ProductPharmacyOfferCard
               key={availability.listingId}
               product={product}
@@ -198,7 +228,7 @@ export function ProductPharmacyComparison({
             />
           ))}
         </div>
-      ) : (
+      ) : !isFetching ? (
         <div
           className="
             flex flex-col items-center gap-3
@@ -214,11 +244,13 @@ export function ProductPharmacyComparison({
 
           <h3 className="font-semibold">No encontramos farmacias</h3>
 
-          <p className="text-sm text-muted-foreground">
-            No hay publicaciones que coincidan con los filtros.
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {hasLocation
+              ? `No encontramos farmacias con este producto disponible dentro de un radio de ${radiusKm} km. Probá ampliando el radio de búsqueda.`
+              : "Actualmente no encontramos farmacias con este producto disponible."}
           </p>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

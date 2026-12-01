@@ -11,6 +11,8 @@ export interface PublicPharmacy {
   lat: number | null;
   lng: number | null;
 
+  distanceKm?: number | null;
+
   weeklyHours: WeeklyInterval[];
   open24Hours: boolean;
 
@@ -25,6 +27,13 @@ export interface PublicPharmacyDetail extends PublicPharmacy {
 export interface PublicPharmacySearch {
   search?: string;
   openNow?: boolean;
+
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+
+  orderBy?: "name" | "distance";
+  order?: "ASC" | "DESC";
 
   page?: number;
   limit?: number;

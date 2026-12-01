@@ -3,6 +3,8 @@ import ThemeToggle from "@/components/ui/theme-toggle";
 import Cart from "@/features/cart/components/CartButton";
 import UserMenu from "@/components/layout/UserMenu";
 
+import { LocationButton } from "@/features/location/components/LocationButton";
+
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar-context";
 
@@ -56,6 +58,8 @@ const Header = () => {
 
         {/* Header actions */}
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
+          <LocationButton />
+
           <ThemeToggle />
 
           <Cart cartItemsCount={cartItemsCount} />

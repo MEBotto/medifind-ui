@@ -4,7 +4,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import {
   useGetPharmacyListingDetailQuery,
-  useGetProductPharmaciesQuery,
   type ProductAvailability,
 } from "@/features/catalog/catalogApi";
 
@@ -24,6 +23,10 @@ import { ProductPharmacyComparison } from "@/features/catalog/components/Product
 import { ProductDetailError } from "@/features/catalog/components/ProductDetailError";
 import { PharmacyProductDetailSkeleton } from "@/features/catalog/components/PharmacyProductDetailSkeleton";
 
+import { LocationSearchBanner } from "@/features/location/components/LocationSearchBanner";
+
+import { useProductPharmacies } from "@/features/catalog/hooks/useProductPharmacies";
+
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,7 +42,8 @@ export default function PharmacyProductDetailPage() {
 
   const hasValidParams = isValidProductId && isValidPharmacyId;
 
-  // Get specific pharmacy listing
+  // Get specific pharmacy listing.
+  // This query is independent of the user's location.
 
   const {
     currentData: listing,
@@ -63,33 +67,36 @@ export default function PharmacyProductDetailPage() {
     },
   );
 
-  // Get other pharmacies offering the product
+  // Get other pharmacies offering the product.
+  // These results respect the global location.
 
   const {
-    currentData: pharmaciesResponse,
+    pharmacies: otherPharmacies,
 
-    isLoading: isLoadingPharmacies,
+    allPharmacies,
+
+    hasMorePharmacies: hasMoreOffers,
+
+    sort,
+    setSort,
+
+    isLocationEnabled,
+    radiusKm,
+
     isFetching: isFetchingPharmacies,
 
-    isError: isPharmaciesError,
+    isInitialLoading: isLoadingOffers,
+
+    hasError: hasOffersError,
 
     refetch: refetchPharmacies,
-  } = useGetProductPharmaciesQuery(
-    {
-      productId: productId ?? "",
+  } = useProductPharmacies({
+    productId,
 
-      orderBy: "price",
-      order: "ASC",
+    enabled: hasValidParams && Boolean(listing),
 
-      page: 1,
-      limit: 50,
-    },
-    {
-      skip: !hasValidParams || !listing,
-
-      refetchOnMountOrArgChange: true,
-    },
-  );
+    excludePharmacyId: pharmacyId,
+  });
 
   // Invalid route parameters
 
@@ -149,6 +156,13 @@ export default function PharmacyProductDetailPage() {
 
   const { product } = listing;
 
+  // Resolve current pharmacy distance when available
+
+  const currentPharmacyDistance = isLocationEnabled
+    ? (allPharmacies.find((item) => item.pharmacy.id === listing.pharmacy.id)
+        ?.distanceKm ?? null)
+    : null;
+
   // Adapt listing detail to shared availability type
 
   const availability: ProductAvailability = {
@@ -169,7 +183,7 @@ export default function PharmacyProductDetailPage() {
 
     updatedAt: listing.updatedAt,
 
-    distanceKm: null,
+    distanceKm: currentPharmacyDistance,
   };
 
   // Adapt pharmacy to shared UI type
@@ -185,27 +199,11 @@ export default function PharmacyProductDetailPage() {
     lat: listing.pharmacy.lat,
     lng: listing.pharmacy.lng,
 
-    distanceKm: null,
+    distanceKm: currentPharmacyDistance,
 
     isOpen: null,
     hoursLabel: null,
   };
-
-  // Exclude current pharmacy from comparison
-
-  const otherPharmacies =
-    pharmaciesResponse?.pharmacies.filter(
-      (item) => item.pharmacy.id !== pharmacy.id,
-    ) ?? [];
-
-  const isLoadingOffers =
-    !pharmaciesResponse && (isLoadingPharmacies || isFetchingPharmacies);
-
-  const hasOffersError = isPharmaciesError && !pharmaciesResponse;
-
-  const hasMoreOffers =
-    pharmaciesResponse !== undefined &&
-    pharmaciesResponse.pagination.total > pharmaciesResponse.pharmacies.length;
 
   return (
     <div
@@ -256,6 +254,16 @@ export default function PharmacyProductDetailPage() {
       {/* Product specifications */}
       <ProductSpecifications product={product} />
 
+      {/* Location search for alternative pharmacies */}
+      <div className="space-y-2">
+        <LocationSearchBanner />
+
+        <p className="px-1 text-xs text-muted-foreground">
+          La ubicación se utiliza para buscar otras farmacias. No modifica la
+          publicación que estás consultando.
+        </p>
+      </div>
+
       {/* Other pharmacies */}
       {isLoadingOffers ? (
         <section aria-busy="true" className="space-y-4">
@@ -276,7 +284,7 @@ export default function PharmacyProductDetailPage() {
           onRetry={() => void refetchPharmacies()}
           isRetrying={isFetchingPharmacies}
         />
-      ) : otherPharmacies.length > 0 ? (
+      ) : (
         <>
           {hasMoreOffers && (
             <p className="text-sm text-muted-foreground">
@@ -290,10 +298,17 @@ export default function PharmacyProductDetailPage() {
             pharmacies={otherPharmacies}
             title="Otras farmacias que venden este producto"
             description="Consultá otras opciones de precio y disponibilidad."
-            showFilters={false}
+            showFilters
+            hasLocation={isLocationEnabled}
+            radiusKm={radiusKm}
+            sort={sort}
+            onSortChange={setSort}
+            isFetching={isFetchingPharmacies}
+            hasMorePharmacies={hasMoreOffers}
           />
         </>
-      ) : null}
+      )}
     </div>
   );
 }
+  

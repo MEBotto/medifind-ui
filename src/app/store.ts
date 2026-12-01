@@ -15,6 +15,7 @@ import {
 
 import cartReducer from "@/features/cart/cartSlice";
 import authReducer from "@/features/auth/authSlice";
+import locationReducer from "@/features/location/locationSlice";
 
 import { baseApi } from "@/services/baseApi";
 
@@ -25,6 +26,8 @@ const rootReducer = combineReducers({
   auth: authReducer,
 
   cart: cartReducer,
+
+  location: locationReducer,
 
   [baseApi.reducerPath]: baseApi.reducer,
 });
