@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 
-import { Info, X, SlidersHorizontal } from "lucide-react";
+import {
+  Info,
+  X,
+  SlidersHorizontal,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
 import { ProductListingsGrid } from "@/features/catalog/components/ProductListingsGrid";
-
 import { CatalogSearchBar } from "@/features/catalog/components/CatalogSearchBar";
 import { CatalogFiltersPanel } from "@/features/catalog/components/CatalogFiltersPanel";
 import { CatalogActiveFilters } from "@/features/catalog/components/CatalogActiveFilters";
@@ -17,30 +22,51 @@ import type {
   CatalogListing,
   CatalogRowsPerPage,
   CatalogMode,
+  CatalogFilterOptions,
 } from "@/features/catalog/types/catalogFilters.types";
 
+import { useAddToCart } from "@/features/cart/useAddToCart";
 import { useAddDemoProductToCart } from "@/features/cart/useAddDemoProductToCart";
 
 import { useCatalogFilters } from "@/features/catalog/hooks/useCatalogFilters";
+import { usePublicCatalogFilters } from "@/features/catalog/hooks/usePublicCatalogFilters";
 import { useCatalogGridColumns } from "@/features/catalog/hooks/useCatalogGridColumns";
 
 interface ProductCatalogProps {
-  listings: readonly CatalogListing[];
+  listings?: readonly CatalogListing[];
+
+  pharmacyId?: string;
   pharmacyName?: string;
+
   mode?: CatalogMode;
+  remote?: boolean;
+
+  filterOptions?: CatalogFilterOptions;
 }
 
+const EMPTY_LISTINGS: readonly CatalogListing[] = [];
+
 export function ProductCatalog({
-  listings,
+  listings = EMPTY_LISTINGS,
+
+  pharmacyId,
   pharmacyName,
+
   mode = pharmacyName ? "pharmacy" : "global",
+  remote = false,
+
+  filterOptions,
 }: ProductCatalogProps) {
   const isPharmacyCatalog = mode === "pharmacy";
+
+  const { addToCart } = useAddToCart();
 
   const { addDemoProductToCart } = useAddDemoProductToCart();
 
   const resultsRef = useRef<HTMLElement>(null);
+
   const gridRef = useRef<HTMLDivElement>(null);
+
   const filtersDialogRef = useRef<HTMLDialogElement>(null);
 
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -50,8 +76,23 @@ export function ProductCatalog({
   // Detect available grid columns.
   const columns = useCatalogGridColumns(gridRef);
 
-  // Calculate the amount of publications.
+  // Calculate publications per page.
   const pageSize = columns * rowsPerPage;
+
+  // Local catalog
+  const localCatalog = useCatalogFilters(listings, pageSize, mode);
+
+  // Remote catalog
+  const remoteCatalog = usePublicCatalogFilters({
+    pageSize,
+    mode,
+    pharmacyId,
+    enabled: remote,
+    filterOptions,
+  });
+
+  // Select catalog source
+  const catalog = remote ? remoteCatalog : localCatalog;
 
   const {
     filters,
@@ -83,7 +124,29 @@ export function ProductCatalog({
 
     removeFilter,
     clearFilters,
-  } = useCatalogFilters(listings, pageSize, mode);
+  } = catalog;
+
+  // Remote request state
+  const isLoading = remote && remoteCatalog.isLoading;
+
+  const isFetching = remote && remoteCatalog.isFetching;
+
+  const isError = remote && remoteCatalog.isError;
+
+  const isUpdating = isDebouncing || isFetching;
+
+  // Add product to cart
+  const handleAddToCart = (
+    product: CatalogListing["product"],
+    availability: CatalogListing["availability"],
+    quantity = 1,
+  ) => {
+    if (remote) {
+      return addToCart(product, availability, quantity);
+    }
+
+    return addDemoProductToCart(product, availability, quantity);
+  };
 
   // Lock background scrolling while mobile filters are open.
   useEffect(() => {
@@ -93,6 +156,7 @@ export function ProductCatalog({
     const html = document.documentElement;
 
     const previousBodyOverflow = body.style.overflow;
+
     const previousHtmlOverflow = html.style.overflow;
 
     const previousBodyOverscroll = body.style.overscrollBehavior;
@@ -107,6 +171,7 @@ export function ProductCatalog({
 
     return () => {
       body.style.overflow = previousBodyOverflow;
+
       html.style.overflow = previousHtmlOverflow;
 
       body.style.overscrollBehavior = previousBodyOverscroll;
@@ -125,6 +190,7 @@ export function ProductCatalog({
       if (!mediaQuery.matches) return;
 
       filtersDialogRef.current?.close();
+
       setMobileFiltersOpen(false);
     };
 
@@ -137,20 +203,24 @@ export function ProductCatalog({
     };
   }, [mobileFiltersOpen]);
 
+  // Mobile filters
   const openMobileFilters = () => {
     const dialog = filtersDialogRef.current;
 
     if (!dialog || dialog.open) return;
 
     dialog.showModal();
+
     setMobileFiltersOpen(true);
   };
 
   const closeMobileFilters = () => {
     filtersDialogRef.current?.close();
+
     setMobileFiltersOpen(false);
   };
 
+  // Scroll to catalog results
   const scrollToResults = () => {
     requestAnimationFrame(() => {
       const reducedMotion = window.matchMedia(
@@ -159,15 +229,18 @@ export function ProductCatalog({
 
       resultsRef.current?.scrollIntoView({
         behavior: reducedMotion ? "auto" : "smooth",
+
         block: "start",
       });
     });
   };
 
+  // Pagination
   const handlePageChange = (page: number) => {
     if (page === currentPage) return;
 
     setPage(page);
+
     scrollToResults();
   };
 
@@ -175,11 +248,13 @@ export function ProductCatalog({
     if (rows === rowsPerPage) return;
 
     setRowsPerPage(rows);
+
     setPage(1);
 
     scrollToResults();
   };
 
+  // Shared desktop and mobile filter props
   const filtersPanelProps = {
     filters,
     options,
@@ -189,6 +264,7 @@ export function ProductCatalog({
     onPriceRangeChange: setPriceRange,
     onAvailableOnlyChange: setAvailableOnly,
     onClearFilters: clearFilters,
+
     showPharmacyFilter: !isPharmacyCatalog,
   };
 
@@ -202,7 +278,7 @@ export function ProductCatalog({
         onClearSearch={clearSearch}
         onOpenFilters={openMobileFilters}
         activeFiltersCount={activeFiltersCount}
-        isDebouncing={isDebouncing}
+        isDebouncing={isUpdating}
       />
 
       {/* Price information */}
@@ -249,10 +325,12 @@ export function ProductCatalog({
       </div>
 
       {/* Demo notice */}
-      <p className="text-xs text-muted-foreground">
-        Catálogo de demostración. Los productos, precios y disponibilidades son
-        ilustrativos.
-      </p>
+      {!remote && (
+        <p className="text-xs text-muted-foreground">
+          Catálogo de demostración. Los productos, precios y disponibilidades
+          son ilustrativos.
+        </p>
+      )}
 
       {/* Main catalog layout */}
       <div
@@ -290,24 +368,27 @@ export function ProductCatalog({
           ref={resultsRef}
           aria-label={
             isPharmacyCatalog
-              ? `Publicaciones de ${pharmacyName}`
+              ? `Publicaciones de ${pharmacyName ?? "la farmacia"}`
               : "Publicaciones de todas las farmacias"
           }
-          aria-busy={isDebouncing}
+          aria-busy={isUpdating || isLoading}
           className="
             min-w-0 scroll-mt-24
             space-y-5
           "
         >
+          {/* Results toolbar */}
           <CatalogResultsToolbar
             mode={mode}
+            remote={remote}
             total={total}
             pharmaciesCount={pharmaciesCount}
             sort={filters.sort}
             onSortChange={setSort}
-            isDebouncing={isDebouncing}
+            isDebouncing={isUpdating}
           />
 
+          {/* Active filters */}
           <CatalogActiveFilters
             filters={activeFilters}
             onRemove={removeFilter}
@@ -316,31 +397,90 @@ export function ProductCatalog({
 
           {/* Observed grid container */}
           <div ref={gridRef} className="w-full min-w-0">
-            <ProductListingsGrid
-              listings={paginatedListings}
-              onAddToCart={addDemoProductToCart}
-              showPharmacy={!isPharmacyCatalog}
-              skeletonCount={pageSize}
-              emptyState={
-                <CatalogEmptyState
-                  hasFilters={hasFilters}
-                  onClearFilters={clearFilters}
-                />
-              }
-            />
+            {isError && !isFetching ? (
+              <div
+                role="alert"
+                className="
+                  flex min-h-64 flex-col
+                  items-center justify-center
+                  gap-4 rounded-xl border
+                  border-dashed border-border
+                  bg-card p-6 text-center
+                "
+              >
+                <div
+                  className="
+                    flex size-12 items-center
+                    justify-center rounded-full
+                    bg-destructive/10
+                    text-destructive
+                  "
+                >
+                  <AlertCircle className="size-6" />
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="font-semibold">
+                    No pudimos cargar los productos
+                  </h3>
+
+                  <p
+                    className="
+                      max-w-sm text-sm
+                      text-muted-foreground
+                    "
+                  >
+                    Ocurrió un error al consultar el catálogo. Intentá
+                    nuevamente en unos instantes.
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    void remoteCatalog.refetch();
+                  }}
+                  className="
+                    cursor-pointer
+                    gap-2 rounded-xl
+                  "
+                >
+                  <RefreshCw className="size-4" />
+                  Reintentar
+                </Button>
+              </div>
+            ) : (
+              <ProductListingsGrid
+                listings={paginatedListings}
+                onAddToCart={handleAddToCart}
+                showPharmacy={!isPharmacyCatalog}
+                isLoading={isLoading || isFetching}
+                skeletonCount={pageSize}
+                emptyState={
+                  <CatalogEmptyState
+                    hasFilters={hasFilters}
+                    onClearFilters={clearFilters}
+                  />
+                }
+              />
+            )}
           </div>
 
-          <CatalogPagination
-            mode={mode}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            total={total}
-            pageSize={pageSize}
-            columns={columns}
-            rowsPerPage={rowsPerPage}
-            onPageChange={handlePageChange}
-            onRowsPerPageChange={handleRowsPerPageChange}
-          />
+          {/* Pagination */}
+          {!isError && !isLoading && !isFetching && (
+            <CatalogPagination
+              mode={mode}
+              currentPage={currentPage}
+              totalPages={totalPages}
+              total={total}
+              pageSize={pageSize}
+              columns={columns}
+              rowsPerPage={rowsPerPage}
+              onPageChange={handlePageChange}
+              onRowsPerPageChange={handleRowsPerPageChange}
+            />
+          )}
         </section>
       </div>
 
@@ -444,14 +584,20 @@ export function ProductCatalog({
                 hover:bg-brand-hover
               "
             >
-              Ver {total}{" "}
-              {isPharmacyCatalog
-                ? total === 1
-                  ? "producto"
-                  : "productos"
-                : total === 1
-                  ? "publicación"
-                  : "publicaciones"}
+              {isFetching ? (
+                "Ver resultados"
+              ) : (
+                <>
+                  Ver {total}{" "}
+                  {isPharmacyCatalog
+                    ? total === 1
+                      ? "producto"
+                      : "productos"
+                    : total === 1
+                      ? "publicación"
+                      : "publicaciones"}
+                </>
+              )}
             </Button>
 
             {hasFilters && (

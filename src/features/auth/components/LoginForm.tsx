@@ -1,16 +1,27 @@
-import { useState } from "react";
-import { returnPath } from "@/features/auth/returnPath";
-import { useAppDispatch } from "@/app/hooks";
-import { setSession } from "@/features/auth/authSlice";
-import { useLoginMutation, authError } from "@/features/auth/authApi";
-import { toast } from "sonner";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useLocation } from "react-router-dom";
-import { cn } from "@/lib/utils";
 
-import { Mail, LockKeyhole, Eye, EyeOff, ArrowRight } from "lucide-react";
+import {
+  Mail,
+  LockKeyhole,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  AlertCircle,
+} from "lucide-react";
+
+import { useAppDispatch } from "@/app/hooks";
+
+import { setSession, type Session } from "@/features/auth/authSlice";
+
+import { useLoginMutation, authError } from "@/features/auth/authApi";
+
+import { returnPath } from "@/features/auth/returnPath";
 
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/common/LoadingButton";
 
 import {
   Field,
@@ -19,12 +30,21 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 
-import { Button } from "@/components/ui/button";
-import { LoadingButton } from "@/components/common/LoadingButton";
+import { cn } from "@/lib/utils";
 
 interface LoginFormValues {
   email: string;
   password: string;
+}
+
+interface LoginFormProps {
+  variant?: "page" | "dialog";
+
+  onSuccess?: (session: Session) => void;
+
+  onCancel?: () => void;
+
+  onLoadingChange?: (loading: boolean) => void;
 }
 
 const inputStyles = cn(
@@ -51,91 +71,152 @@ const inputIconStyles = cn(
   "text-slate-500 dark:text-slate-400",
 );
 
-export default function LoginForm() {
-  const router = useNavigate();
+export default function LoginForm({
+  variant = "page",
+  onSuccess,
+  onCancel,
+  onLoadingChange,
+}: LoginFormProps) {
+  const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useAppDispatch();
 
+  const emailId = useId();
+  const passwordId = useId();
+
+  const isDialog = variant === "dialog";
+
   const [showPassword, setShowPassword] = useState(false);
 
-  const [login, { isLoading, reset }] = useLoginMutation();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const [login, { isLoading }] = useLoginMutation();
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>();
 
+  const isBusy = isLoading || isSubmitting;
+
   const onSubmit = async (data: LoginFormValues) => {
+    setSubmitError(null);
+    onLoadingChange?.(true);
+
+    let session: Session;
+
     try {
-      const session = await login(data).unwrap();
+      session = await login({
+        email: data.email.trim(),
+        password: data.password,
+      }).unwrap();
 
       dispatch(setSession(session));
-
-      router(returnPath(location.state), {
-        replace: true,
-      });
     } catch (error) {
-      toast.error(authError(error));
+      setSubmitError(authError(error));
+      return;
     } finally {
-      reset();
+      onLoadingChange?.(false);
     }
+
+    if (isDialog) {
+      onSuccess?.(session);
+      return;
+    }
+
+    navigate(returnPath(location.state), {
+      replace: true,
+    });
   };
 
   const handleCreateAccount = () => {
-    router("/register", {
+    if (isDialog) {
+      onCancel?.();
+
+      navigate("/register", {
+        state: {
+          from: location.pathname + location.search + location.hash,
+        },
+      });
+
+      return;
+    }
+
+    navigate("/register", {
       state: location.state,
     });
   };
 
   const handleContinueAsGuest = () => {
-    router("/dashboard", {
+    if (isDialog) {
+      onCancel?.();
+      return;
+    }
+
+    navigate("/dashboard", {
       replace: true,
     });
   };
 
   return (
     <div
-      className="
-        w-full rounded-3xl
-        border border-white/80
-        bg-white/95 text-slate-900
-        p-6 shadow-2xl shadow-slate-900/10
-        backdrop-blur-xl
-        sm:p-9
-        dark:border-slate-700
-        dark:bg-slate-800/95
-        dark:text-slate-100
-        dark:shadow-black/20
-      "
-    >
-      {/* Header */}
-      <div className="mb-8">
-        <h2
-          className="
-            text-3xl font-bold tracking-tight
-            text-slate-900 dark:text-white
-          "
-        >
-          ¡Bienvenido!
-        </h2>
+      className={cn(
+        "w-full text-slate-900 dark:text-slate-100",
 
-        <p
-          className="
-            mt-2 text-sm leading-relaxed
-            text-slate-600 dark:text-slate-300
-          "
-        >
-          Iniciá sesión para acceder a tu cuenta de MediFind.
-        </p>
-      </div>
+        !isDialog &&
+          `
+            rounded-3xl border border-white/80
+            bg-white/95 p-6
+            shadow-2xl shadow-slate-900/10
+            backdrop-blur-xl sm:p-9
+
+            dark:border-slate-700
+            dark:bg-slate-800/95
+            dark:shadow-black/20
+          `,
+      )}
+    >
+      {/* Page header */}
+      {!isDialog && (
+        <div className="mb-8">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            ¡Bienvenido!
+          </h2>
+
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Iniciá sesión para acceder a tu cuenta de MediFind.
+          </p>
+        </div>
+      )}
 
       {/* Form */}
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldGroup className="gap-5">
+          {/* Authentication error */}
+          {submitError && (
+            <div
+              role="alert"
+              className="
+                flex items-start gap-3
+                rounded-xl border border-red-200
+                bg-red-50 p-3 text-sm
+                text-red-700
+
+                dark:border-red-900
+                dark:bg-red-950/40
+                dark:text-red-400
+              "
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+
+              <span>{submitError}</span>
+            </div>
+          )}
+
           {/* Email */}
           <Field data-invalid={!!errors.email} className="gap-2">
-            <FieldLabel htmlFor="login-email" className={labelStyles}>
+            <FieldLabel htmlFor={emailId} className={labelStyles}>
               Correo electrónico
             </FieldLabel>
 
@@ -143,16 +224,18 @@ export default function LoginForm() {
               <Mail aria-hidden="true" className={inputIconStyles} />
 
               <Input
-                id="login-email"
+                id={emailId}
                 type="email"
                 autoComplete="email"
                 placeholder="nombre@ejemplo.com"
-                disabled={isLoading}
+                disabled={isBusy}
                 className={inputStyles}
                 {...register("email", {
                   required: "El email es requerido",
+
                   pattern: {
                     value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+
                     message: "Email inválido",
                   },
                 })}
@@ -165,7 +248,7 @@ export default function LoginForm() {
 
           {/* Password */}
           <Field data-invalid={!!errors.password} className="gap-2">
-            <FieldLabel htmlFor="login-password" className={labelStyles}>
+            <FieldLabel htmlFor={passwordId} className={labelStyles}>
               Contraseña
             </FieldLabel>
 
@@ -173,11 +256,11 @@ export default function LoginForm() {
               <LockKeyhole aria-hidden="true" className={inputIconStyles} />
 
               <Input
-                id="login-password"
+                id={passwordId}
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 placeholder="Ingresá tu contraseña"
-                disabled={isLoading}
+                disabled={isBusy}
                 className={cn(inputStyles, "pr-12")}
                 {...register("password", {
                   required: "La contraseña es requerida",
@@ -185,22 +268,24 @@ export default function LoginForm() {
                 aria-invalid={!!errors.password}
               />
 
-              {/* Show / hide password */}
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
+                onClick={() => setShowPassword((previous) => !previous)}
                 aria-label={
                   showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
                 }
                 className="
                   absolute top-1/2 right-2
                   flex size-9 -translate-y-1/2
-                  items-center justify-center
-                  rounded-lg cursor-pointer
+                  cursor-pointer items-center
+                  justify-center rounded-lg
+
                   text-slate-500
                   transition-colors duration-200
+
                   hover:bg-slate-100
                   hover:text-slate-800
+
                   dark:text-slate-400
                   dark:hover:bg-slate-700
                   dark:hover:text-slate-100
@@ -220,17 +305,18 @@ export default function LoginForm() {
           {/* Submit */}
           <LoadingButton
             type="submit"
-            isLoading={isLoading}
+            isLoading={isBusy}
             loadingLabel="Iniciando sesión..."
             className="
-              mt-2 h-12 w-full rounded-xl
-              bg-[#1679ae] text-base
-              font-semibold text-white
+              mt-2 h-12 w-full cursor-pointer
+              rounded-xl bg-[#1679ae]
+              text-base font-semibold text-white
               shadow-md shadow-sky-500/20
+
               transition-all duration-200
               hover:bg-[#126995]
               active:scale-[0.98]
-              cursor-pointer
+
               dark:bg-[#1679ae]
               dark:text-white
               dark:hover:bg-[#126995]
@@ -251,16 +337,17 @@ export default function LoginForm() {
         <button
           type="button"
           onClick={handleCreateAccount}
-          disabled={isLoading}
+          disabled={isBusy}
           className="
-            font-semibold
+            cursor-pointer font-semibold
             text-[#1679ae]
             transition-colors duration-200
+
             hover:text-[#126995]
             hover:underline
+
             dark:text-[#65c5f5]
             dark:hover:text-sky-300
-            cursor-pointer
           "
         >
           Registrate
@@ -281,23 +368,25 @@ export default function LoginForm() {
         type="button"
         variant="outline"
         onClick={handleContinueAsGuest}
-        disabled={isLoading}
+        disabled={isBusy}
         className="
-          h-12 w-full rounded-xl
-          border-slate-300
-          bg-transparent
-          text-sm font-medium text-slate-700
+          h-12 w-full cursor-pointer
+          rounded-xl border-slate-300
+          bg-transparent text-sm
+          font-medium text-slate-700
+
           transition-colors duration-200
+
           hover:border-[#2b9ad5]/40
           hover:bg-[#2b9ad5]/10
           hover:text-[#1679ae]
+
           dark:border-slate-600
           dark:bg-transparent
           dark:text-slate-200
           dark:hover:border-[#65c5f5]/40
           dark:hover:bg-[#2b9ad5]/10
           dark:hover:text-[#65c5f5]
-          cursor-pointer
         "
       >
         Continuar como visitante

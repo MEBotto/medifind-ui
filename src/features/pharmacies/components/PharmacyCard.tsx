@@ -1,17 +1,26 @@
-import { Store, MapPin, Clock, ArrowRight, Heart, Star } from "lucide-react";
+import { Store, MapPin, Clock, ArrowRight, Star } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
+import { PharmacyFavoriteButton } from "./PharmacyFavoriteButton";
+
+import { useFavoritePharmacies } from "@/features/favorites/hooks/useFavoritePharmacies";
+
 import type { PharmacyCardData } from "../types/pharmacy.types";
+
 import { formatDistance } from "../utils/formatDistance";
 
 interface PharmacyCardProps {
   pharmacy: PharmacyCardData;
+
   onClick: (pharmacy: PharmacyCardData) => void;
+
   onToggleFavorite?: (id: string) => void;
+
   showRating?: boolean;
+
   className?: string;
 }
 
@@ -22,6 +31,9 @@ export function PharmacyCard({
   showRating = false,
   className,
 }: PharmacyCardProps) {
+  const { isFavorite, isPending, isLoading, toggleFavorite } =
+    useFavoritePharmacies();
+
   const distance = formatDistance(pharmacy.distanceKm);
 
   const hasOpeningStatus = typeof pharmacy.isOpen === "boolean";
@@ -31,7 +43,18 @@ export function PharmacyCard({
     typeof pharmacy.rating === "number" &&
     Number.isFinite(pharmacy.rating);
 
-  const isFavorite = pharmacy.isFavorite ?? false;
+  const favorite = isFavorite(pharmacy.id);
+
+  const favoriteLoading = isLoading || isPending(pharmacy.id);
+
+  const handleToggleFavorite = () => {
+    if (onToggleFavorite) {
+      onToggleFavorite(pharmacy.id);
+      return;
+    }
+
+    void toggleFavorite(pharmacy.id);
+  };
 
   return (
     <Card
@@ -102,54 +125,13 @@ export function PharmacyCard({
             )}
           </div>
 
-          {/* Favorite */}
-          {onToggleFavorite && (
-            <button
-              type="button"
-              onClick={() => onToggleFavorite(pharmacy.id)}
-              aria-pressed={isFavorite}
-              aria-label={
-                isFavorite
-                  ? `Quitar ${pharmacy.name} de favoritos`
-                  : `Agregar ${pharmacy.name} a favoritos`
-              }
-              className={cn(
-                `
-                  relative z-10 flex size-9 shrink-0
-                  cursor-pointer items-center
-                  justify-center rounded-xl
-
-                  transition-all duration-200
-                  active:scale-90
-
-                  focus-visible:outline-none
-                  focus-visible:ring-2
-                  focus-visible:ring-brand/50
-                `,
-                isFavorite
-                  ? `
-                    bg-rose-50 text-rose-500
-                    hover:bg-rose-100
-
-                    dark:bg-rose-950/40
-                    dark:hover:bg-rose-950/70
-                  `
-                  : `
-                    text-slate-400
-                    hover:bg-rose-50
-                    hover:text-rose-500
-
-                    dark:hover:bg-rose-950/40
-                  `,
-              )}
-            >
-              <Heart
-                className={cn("size-5", isFavorite && "fill-current")}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            </button>
-          )}
+          {/* Favorite button */}
+          <PharmacyFavoriteButton
+            pharmacyName={pharmacy.name}
+            isFavorite={favorite}
+            isLoading={favoriteLoading}
+            onClick={handleToggleFavorite}
+          />
         </div>
 
         {/* Pharmacy details */}
@@ -197,6 +179,7 @@ export function PharmacyCard({
                   variant="outline"
                   className={cn(
                     "gap-1.5 border-transparent px-2.5 py-1",
+
                     pharmacy.isOpen
                       ? `
                         bg-emerald-100 text-emerald-700

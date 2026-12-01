@@ -1,21 +1,29 @@
 import { lazy, Suspense } from "react";
+
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { Toaster } from "@/components/ui/sonner";
+
 import { PageLoader } from "@/components/common/PageLoader";
+
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 
 import { RequireSession } from "@/features/auth/RequireSession";
 
+import { AuthDialogProvider } from "@/features/auth/context/AuthDialogProvider";
+
 // Layouts
+
 const DashboardLayout = lazy(() => import("@/layouts/DashboardLayout"));
 
 // Authentication
+
 const Login = lazy(() => import("@/pages/auth/LoginPage"));
 
 const Register = lazy(() => import("@/pages/auth/RegisterPage"));
 
 // Public pages
+
 const DashboardIndex = lazy(() => import("@/pages/dashboard/DashboardPage"));
 
 const Products = lazy(() => import("@/pages/dashboard/ProductsPage"));
@@ -27,7 +35,10 @@ const PharmacyProductDetail = lazy(
 );
 
 // Legacy listing route
+
 const ListingDetail = lazy(() => import("@/pages/dashboard/ListingDetailPage"));
+
+// Pharmacies
 
 const Pharmacies = lazy(() => import("@/pages/dashboard/PharmaciesPage"));
 
@@ -35,9 +46,12 @@ const PharmacyDetail = lazy(
   () => import("@/pages/dashboard/PharmacyDetailPage"),
 );
 
+// Cart
+
 const Cart = lazy(() => import("@/pages/dashboard/CartPage"));
 
 // Authenticated pages
+
 const Account = lazy(() => import("@/pages/dashboard/AccountPage"));
 
 const Checkout = lazy(() => import("@/pages/dashboard/CheckoutPage"));
@@ -45,13 +59,14 @@ const Checkout = lazy(() => import("@/pages/dashboard/CheckoutPage"));
 const Orders = lazy(() => import("@/pages/dashboard/OrdersPage"));
 
 // Staff pages
+
 const Reports = lazy(() => import("@/pages/dashboard/ReportsPage"));
 
 const MyProducts = lazy(() => import("@/pages/dashboard/MyProductsPage"));
 
 function App() {
   return (
-    <>
+    <AuthDialogProvider>
       <ScrollToTop />
 
       <Suspense fallback={<PageLoader fullScreen />}>
@@ -61,6 +76,7 @@ function App() {
 
           {/* Authentication */}
           <Route path="/login" element={<Login />} />
+
           <Route path="/register" element={<Register />} />
 
           {/* Dashboard */}
@@ -92,13 +108,16 @@ function App() {
             {/* Authenticated routes */}
             <Route element={<RequireSession />}>
               <Route path="account" element={<Account />} />
+
               <Route path="checkout" element={<Checkout />} />
+
               <Route path="orders" element={<Orders />} />
             </Route>
 
             {/* Staff routes */}
             <Route element={<RequireSession staff />}>
               <Route path="reports" element={<Reports />} />
+
               <Route path="my_products" element={<MyProducts />} />
             </Route>
           </Route>
@@ -109,7 +128,7 @@ function App() {
       </Suspense>
 
       <Toaster position="top-center" richColors />
-    </>
+    </AuthDialogProvider>
   );
 }
 

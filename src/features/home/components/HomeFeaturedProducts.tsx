@@ -2,31 +2,31 @@ import { HomeSectionHeader } from "./HomeSectionHeader";
 
 import { ProductListingsCarousel } from "@/features/catalog/components/ProductListingsCarousel";
 
-import { useAddDemoProductToCart } from "@/features/cart/useAddDemoProductToCart";
+import { useAddToCart } from "@/features/cart/useAddToCart";
 
-import {
-  toProductListing,
-  type DemoProduct,
-} from "@/features/catalog/demoProducts";
+import { ProductDetailError } from "@/features/catalog/components/ProductDetailError";
+
+import type { CatalogListing } from "@/features/catalog/types/catalogFilters.types";
 
 interface HomeFeaturedProductsProps {
-  products: DemoProduct[];
+  products: CatalogListing[];
   isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
 }
 
 const FEATURED_PRODUCTS_LIMIT = 12;
-
 const FEATURED_AUTOPLAY_DELAY = 5000;
 
 export function HomeFeaturedProducts({
   products,
   isLoading = false,
+  isError = false,
+  onRetry,
 }: HomeFeaturedProductsProps) {
-  const { addDemoProductToCart } = useAddDemoProductToCart();
+  const { addToCart } = useAddToCart();
 
-  const featuredListings = products
-    .slice(0, FEATURED_PRODUCTS_LIMIT)
-    .map(toProductListing);
+  const featuredListings = products.slice(0, FEATURED_PRODUCTS_LIMIT);
 
   return (
     <section className="min-w-0 space-y-5" aria-busy={isLoading}>
@@ -37,19 +37,27 @@ export function HomeFeaturedProducts({
         actionHref="/dashboard/products"
       />
 
-      <ProductListingsCarousel
-        listings={featuredListings}
-        onAddToCart={addDemoProductToCart}
-        isLoading={isLoading}
-        skeletonCount={6}
-        ariaLabel="Productos destacados"
-        loop
-        autoplay
-        autoplayDelay={FEATURED_AUTOPLAY_DELAY}
-        showControls
-        showIndicators
-        animateEntrance
-      />
+      {isError && onRetry ? (
+        <ProductDetailError
+          title="No pudimos cargar los productos"
+          description="Intentá nuevamente para consultar los productos destacados."
+          onRetry={onRetry}
+        />
+      ) : (
+        <ProductListingsCarousel
+          listings={featuredListings}
+          onAddToCart={addToCart}
+          isLoading={isLoading}
+          skeletonCount={6}
+          ariaLabel="Productos destacados"
+          loop
+          autoplay
+          autoplayDelay={FEATURED_AUTOPLAY_DELAY}
+          showControls
+          showIndicators
+          animateEntrance
+        />
+      )}
     </section>
   );
 }

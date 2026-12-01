@@ -1,41 +1,52 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
   Search,
   SearchX,
-  Heart,
   Clock,
   LayoutGrid,
+  Heart,
   X,
-  ArrowDownWideNarrow,
   LoaderCircle,
-  type LucideIcon,
+  ChevronLeft,
+  ChevronRight,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 import { PharmacyCard } from "@/features/pharmacies/components/PharmacyCard";
-import { demoPharmacies } from "@/features/pharmacies/demoPharmacies";
+
+import { PharmacyCardSkeleton } from "@/features/pharmacies/components/PharmacyCardSkeleton";
+
+import { FavoritePharmacies } from "@/features/favorites/components/FavoritePharmacies";
+
+import { useFavoritePharmacies } from "@/features/favorites/hooks/useFavoritePharmacies";
+
+import { useGetPublicPharmaciesQuery } from "@/features/pharmacies/publicPharmacyApi";
+
+import { mapPublicPharmacy } from "@/features/pharmacies/utils/mapPublicPharmacy";
 
 import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
 
 import { useDebounce } from "@/hooks/useDebounce";
-import { normalizeText } from "@/lib/normalizeText";
 import { cn } from "@/lib/utils";
 
 type PharmacyFilter = "all" | "open" | "favorites";
 
-type PharmacySort = "distance" | "name" | "rating";
+const PAGE_SIZE = 12;
 
-interface PharmacyFilterOption {
-  id: PharmacyFilter;
-  label: string;
-  icon: LucideIcon;
-}
+const GRID_CLASS_NAME = `
+  grid grid-cols-1 gap-4
+  sm:grid-cols-2
+  xl:grid-cols-3
+  2xl:grid-cols-4
+`;
 
-const filterOptions: PharmacyFilterOption[] = [
+const filterOptions = [
   {
     id: "all",
     label: "Todas",
@@ -51,101 +62,107 @@ const filterOptions: PharmacyFilterOption[] = [
     label: "Favoritas",
     icon: Heart,
   },
-];
+] as const;
 
 const PharmaciesPage = () => {
   const navigate = useNavigate();
 
-  // State
-  const [searchTerm, setSearchTerm] = useState("");
+  const { favoritesCount, isAuthenticated } = useFavoritePharmacies();
 
-  const [pharmacies, setPharmacies] = useState(demoPharmacies);
+  // Search and filters
+
+  const [searchTerm, setSearchTerm] = useState("");
 
   const [activeFilter, setActiveFilter] = useState<PharmacyFilter>("all");
 
-  const [sortBy, setSortBy] = useState<PharmacySort>("distance");
+  const [page, setPage] = useState(1);
 
-  // Search debounce
-  const debouncedSearchTerm = useDebounce(searchTerm, 400);
+  const isFavoritesView = activeFilter === "favorites";
 
-  const normalizedInput = normalizeText(searchTerm);
+  const debouncedSearchTerm = useDebounce(searchTerm.trim(), 400);
 
   const normalizedSearch =
-    normalizedInput.length >= 2 ? normalizeText(debouncedSearchTerm) : "";
+    debouncedSearchTerm.length >= 2 ? debouncedSearchTerm : "";
 
-  const isDebouncing =
-    normalizedInput.length >= 2 && normalizedInput !== normalizedSearch;
+  const isDebouncing = searchTerm.trim() !== debouncedSearchTerm;
 
-  // Toggle favorite
-  const toggleFavorite = (id: string) => {
-    setPharmacies((previous) =>
-      previous.map((pharmacy) =>
-        pharmacy.id === id
-          ? {
-              ...pharmacy,
-              isFavorite: !pharmacy.isFavorite,
-            }
-          : pharmacy,
-      ),
-    );
+  // Remote pharmacies
+
+  const {
+    currentData: response,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetPublicPharmaciesQuery(
+    {
+      search: normalizedSearch || undefined,
+
+      openNow: activeFilter === "open" ? true : undefined,
+
+      page,
+      limit: PAGE_SIZE,
+    },
+    {
+      skip: isFavoritesView,
+
+      refetchOnMountOrArgChange: true,
+
+      pollingInterval: 60_000,
+
+      skipPollingIfUnfocused: true,
+    },
+  );
+
+  const pharmacies = response?.data.map(mapPublicPharmacy) ?? [];
+
+  const total = response?.total ?? 0;
+
+  const totalPages = Math.max(1, response?.totalPages ?? 1);
+
+  const isUpdating = !isFavoritesView && (isDebouncing || isFetching);
+
+  const showSkeleton = !response && (isLoading || isFetching);
+
+  const hasFilters = searchTerm.trim().length > 0 || activeFilter !== "all";
+
+  // Search handler
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value.slice(0, 100));
+    setPage(1);
   };
 
-  // Filter and sort pharmacies
-  const filteredPharmacies = useMemo(() => {
-    const filtered = pharmacies.filter((pharmacy) => {
-      const matchesSearch =
-        normalizedSearch.length < 2 ||
-        [pharmacy.name, pharmacy.address ?? ""].some((value) =>
-          normalizeText(value).includes(normalizedSearch),
-        );
+  // Filter handler
 
-      const matchesFilter =
-        activeFilter === "all" ||
-        (activeFilter === "open" && pharmacy.isOpen === true) ||
-        (activeFilter === "favorites" && pharmacy.isFavorite === true);
-
-      return matchesSearch && matchesFilter;
-    });
-
-    return filtered.sort((a, b) => {
-      switch (sortBy) {
-        case "name":
-          return a.name.localeCompare(b.name, "es");
-
-        case "rating":
-          return (b.rating ?? -1) - (a.rating ?? -1);
-
-        case "distance":
-        default: {
-          const distanceA = a.distanceKm ?? Infinity;
-          const distanceB = b.distanceKm ?? Infinity;
-
-          if (distanceA === distanceB) {
-            return a.name.localeCompare(b.name, "es");
-          }
-
-          return distanceA < distanceB ? -1 : 1;
-        }
-      }
-    });
-  }, [pharmacies, normalizedSearch, activeFilter, sortBy]);
+  const handleFilterChange = (filter: PharmacyFilter) => {
+    setActiveFilter(filter);
+    setPage(1);
+  };
 
   // Navigation
+
   const handlePharmacySelect = (pharmacy: PharmacyCardData) => {
     navigate(`/dashboard/pharmacies/${encodeURIComponent(pharmacy.id)}`);
   };
 
   // Clear filters
+
   const handleClearFilters = () => {
     setSearchTerm("");
     setActiveFilter("all");
-    setSortBy("distance");
+    setPage(1);
   };
 
-  const hasFilters =
-    searchTerm.trim().length > 0 ||
-    activeFilter !== "all" ||
-    sortBy !== "distance";
+  // Pagination
+
+  const handlePageChange = (nextPage: number) => {
+    if (nextPage < 1 || nextPage > totalPages) {
+      return;
+    }
+
+    setPage(nextPage);
+  };
 
   return (
     <div className="mx-auto w-full max-w-450 space-y-6 pb-8">
@@ -162,7 +179,7 @@ const PharmaciesPage = () => {
         </h1>
 
         <p className="text-sm text-muted-foreground sm:text-base">
-          Encontrá farmacias cerca de tu ubicación.
+          Encontrá farmacias y consultá sus productos y horarios de atención.
         </p>
       </header>
 
@@ -193,7 +210,8 @@ const PharmaciesPage = () => {
             aria-label="Buscar farmacias"
             placeholder="Buscar por nombre o dirección..."
             value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
+            maxLength={100}
+            onChange={(event) => handleSearchChange(event.target.value)}
             className="
               h-12 rounded-xl border-slate-200
               bg-slate-50 pl-12 pr-12
@@ -212,7 +230,7 @@ const PharmaciesPage = () => {
           {searchTerm && (
             <button
               type="button"
-              onClick={() => setSearchTerm("")}
+              onClick={() => handleSearchChange("")}
               aria-label="Limpiar búsqueda"
               className="
                 absolute right-3 top-1/2
@@ -246,7 +264,7 @@ const PharmaciesPage = () => {
                 key={filter.id}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => setActiveFilter(filter.id)}
+                onClick={() => handleFilterChange(filter.id)}
                 className={cn(
                   `
                     flex h-10 cursor-pointer
@@ -282,6 +300,18 @@ const PharmaciesPage = () => {
                 <Icon className="size-4" strokeWidth={1.8} aria-hidden="true" />
 
                 {filter.label}
+
+                {filter.id === "favorites" && isAuthenticated && (
+                  <span
+                    className="
+                        rounded-full bg-brand-soft
+                        px-1.5 py-0.5 text-xs
+                        tabular-nums text-brand-text
+                      "
+                  >
+                    {favoritesCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -305,168 +335,229 @@ const PharmaciesPage = () => {
         </div>
       </div>
 
-      {/* Results and sorting */}
-      <div
-        className="
-          flex flex-wrap items-center
-          justify-between gap-3
-        "
-      >
-        <div
-          role="status"
-          className="
-            flex items-center gap-2
-            text-sm text-muted-foreground
-          "
-        >
-          {isDebouncing ? (
-            <>
-              <LoaderCircle
-                className="
-                  size-4 animate-spin text-brand-text
-                  motion-reduce:animate-none
-                "
-                aria-hidden="true"
-              />
-              Actualizando búsqueda...
-            </>
-          ) : (
-            `${filteredPharmacies.length} ${
-              filteredPharmacies.length === 1
-                ? "farmacia encontrada"
-                : "farmacias encontradas"
-            }`
-          )}
-        </div>
-
-        {/* Sorting */}
-        <div
-          className="
-            flex items-center gap-2
-            rounded-xl border border-slate-200
-            bg-white px-3
-
-            focus-within:ring-2
-            focus-within:ring-brand/30
-
-            dark:border-slate-800
-            dark:bg-slate-900
-          "
-        >
-          <ArrowDownWideNarrow
-            className="size-4 text-muted-foreground"
-            aria-hidden="true"
-          />
-
-          <select
-            aria-label="Ordenar farmacias"
-            value={sortBy}
-            onChange={(event) => setSortBy(event.target.value as PharmacySort)}
-            className="
-              h-10 cursor-pointer bg-transparent
-              text-sm text-slate-600 outline-none
-
-              dark:text-slate-300
-              dark:[&>option]:bg-slate-900
-            "
-          >
-            <option value="distance">Más cercanas</option>
-
-            <option value="name">Nombre (A-Z)</option>
-
-            <option value="rating">Mejor valoradas</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Pharmacy grid */}
-      <section aria-busy={isDebouncing}>
-        {filteredPharmacies.length > 0 ? (
+      {isFavoritesView ? (
+        <FavoritePharmacies
+          searchTerm={searchTerm}
+          showHeader
+          onViewAll={handleClearFilters}
+        />
+      ) : (
+        <>
+          {/* Results */}
           <div
             className="
-              grid grid-cols-1 gap-4
-              sm:grid-cols-2
-              xl:grid-cols-3
-              2xl:grid-cols-4
-            "
-          >
-            {filteredPharmacies.map((pharmacy) => (
-              <PharmacyCard
-                key={pharmacy.id}
-                pharmacy={pharmacy}
-                onClick={handlePharmacySelect}
-                onToggleFavorite={toggleFavorite}
-                showRating
-              />
-            ))}
-          </div>
-        ) : (
-          /* Empty state */
-          <div
-            className="
-              flex min-h-64 flex-col
-              items-center justify-center gap-4
-              rounded-2xl border border-dashed
-              border-slate-200 bg-white p-8
-              text-center
-
-              dark:border-slate-800
-              dark:bg-slate-900
+              flex flex-wrap items-center
+              justify-between gap-3
             "
           >
             <div
+              role="status"
               className="
-                flex size-16 items-center
-                justify-center rounded-2xl
-                bg-brand-soft text-brand-text
+                flex items-center gap-2
+                text-sm text-muted-foreground
               "
             >
-              {activeFilter === "favorites" ? (
-                <Heart
-                  className="size-8"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
+              {isUpdating ? (
+                <>
+                  <LoaderCircle
+                    className="
+                      size-4 animate-spin text-brand-text
+                      motion-reduce:animate-none
+                    "
+                    aria-hidden="true"
+                  />
+                  Actualizando búsqueda...
+                </>
+              ) : isError && !response ? (
+                "No pudimos consultar las farmacias"
               ) : (
-                <SearchX
-                  className="size-8"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
+                `${total} ${
+                  total === 1 ? "farmacia encontrada" : "farmacias encontradas"
+                }`
               )}
             </div>
 
-            <div className="space-y-1">
-              <h3 className="text-lg font-semibold">
-                No encontramos farmacias
-              </h3>
+            {response && (
+              <span className="text-xs text-muted-foreground">
+                Ordenadas por nombre
+              </span>
+            )}
+          </div>
 
-              <p className="text-sm text-muted-foreground">
-                {activeFilter === "favorites"
-                  ? "Agregá farmacias a tus favoritos o modificá la búsqueda."
-                  : "Probá buscando otro nombre o modificando los filtros."}
-              </p>
-            </div>
+          {/* Pharmacy grid */}
+          <section aria-busy={isUpdating}>
+            {showSkeleton ? (
+              <div className={GRID_CLASS_NAME}>
+                {Array.from({
+                  length: PAGE_SIZE,
+                }).map((_, index) => (
+                  <PharmacyCardSkeleton key={index} />
+                ))}
+              </div>
+            ) : isError && !response ? (
+              <div
+                role="alert"
+                className="
+                  flex min-h-64 flex-col
+                  items-center justify-center gap-4
+                  rounded-2xl border border-border
+                  bg-card p-8 text-center
+                "
+              >
+                <div
+                  className="
+                    flex size-16 items-center
+                    justify-center rounded-2xl
+                    bg-destructive/10
+                    text-destructive
+                  "
+                >
+                  <AlertCircle className="size-8" />
+                </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleClearFilters}
+                <div className="space-y-1">
+                  <h3 className="text-lg font-semibold">
+                    No pudimos cargar las farmacias
+                  </h3>
+
+                  <p className="text-sm text-muted-foreground">
+                    Ocurrió un error al consultar la información.
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void refetch()}
+                  disabled={isFetching}
+                  className="cursor-pointer gap-2"
+                >
+                  <RefreshCw className="size-4" />
+                  Reintentar
+                </Button>
+              </div>
+            ) : pharmacies.length > 0 ? (
+              <div className={GRID_CLASS_NAME}>
+                {pharmacies.map((pharmacy) => (
+                  <PharmacyCard
+                    key={pharmacy.id}
+                    pharmacy={pharmacy}
+                    onClick={handlePharmacySelect}
+                    showRating={false}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div
+                className="
+                  flex min-h-64 flex-col
+                  items-center justify-center gap-4
+                  rounded-2xl border border-dashed
+                  border-slate-200 bg-white p-8
+                  text-center
+
+                  dark:border-slate-800
+                  dark:bg-slate-900
+                "
+              >
+                <div
+                  className="
+                    flex size-16 items-center
+                    justify-center rounded-2xl
+                    bg-brand-soft text-brand-text
+                  "
+                >
+                  <SearchX
+                    className="size-8"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-lg font-semibold">
+                    No encontramos farmacias
+                  </h3>
+
+                  <p className="text-sm text-muted-foreground">
+                    Probá buscando otro nombre o modificando los filtros.
+                  </p>
+                </div>
+
+                {hasFilters && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleClearFilters}
+                    className="
+                      cursor-pointer rounded-xl
+                      border-sky-200 text-brand-text
+
+                      hover:bg-brand-soft
+                      hover:text-brand-text
+
+                      dark:border-sky-900
+                    "
+                  >
+                    Limpiar filtros
+                  </Button>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Pagination */}
+          {response && totalPages > 1 && (
+            <nav
+              aria-label="Paginación de farmacias"
               className="
-                cursor-pointer rounded-xl
-                border-sky-200 text-brand-text
-
-                hover:bg-brand-soft
-                hover:text-brand-text
-
-                dark:border-sky-900
+                flex flex-wrap items-center
+                justify-between gap-4
+                rounded-2xl border border-border
+                bg-card p-4
               "
             >
-              Limpiar filtros
-            </Button>
-          </div>
-        )}
-      </section>
+              <p className="text-sm text-muted-foreground">
+                Mostrando {(page - 1) * PAGE_SIZE + 1}
+                {" - "}
+                {Math.min(page * PAGE_SIZE, total)}
+                {" de "}
+                {total} farmacias
+              </p>
+
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Página anterior"
+                  disabled={page <= 1 || isUpdating}
+                  onClick={() => handlePageChange(page - 1)}
+                  className="cursor-pointer rounded-xl"
+                >
+                  <ChevronLeft className="size-4" />
+                </Button>
+
+                <span className="text-sm tabular-nums">
+                  {page} de {totalPages}
+                </span>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Página siguiente"
+                  disabled={page >= totalPages || isUpdating}
+                  onClick={() => handlePageChange(page + 1)}
+                  className="cursor-pointer rounded-xl"
+                >
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </nav>
+          )}
+        </>
+      )}
     </div>
   );
 };

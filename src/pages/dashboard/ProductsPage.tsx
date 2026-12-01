@@ -1,7 +1,5 @@
 import { ProductCatalog } from "@/features/catalog/components/ProductCatalog";
 
-import { demoProductListings } from "@/features/catalog/demoProducts";
-
 export default function ProductsPage() {
   return (
     <div className="mx-auto w-full max-w-450 min-w-0 space-y-6 pb-8">
@@ -24,7 +22,7 @@ export default function ProductsPage() {
       </header>
 
       {/* Products catalog */}
-      <ProductCatalog mode="global" listings={demoProductListings} />
+      <ProductCatalog mode="global" remote />
     </div>
   );
 }

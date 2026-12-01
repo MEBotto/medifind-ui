@@ -94,10 +94,21 @@ export const CATALOG_SORT_OPTIONS: {
   { value: "distance-asc", label: "Más cercanos" },
 ];
 
-export function getCatalogSortOptions(mode: CatalogMode = "global") {
-  return mode === "pharmacy"
-    ? CATALOG_SORT_OPTIONS.filter((option) => option.value !== "distance-asc")
-    : CATALOG_SORT_OPTIONS;
+export function getCatalogSortOptions(
+  mode: CatalogMode = "global",
+  remote = false,
+) {
+  return CATALOG_SORT_OPTIONS.filter((option) => {
+    if ((mode === "pharmacy" || remote) && option.value === "distance-asc") {
+      return false;
+    }
+
+    if (remote && option.value === "relevance") {
+      return false;
+    }
+
+    return true;
+  });
 }
 
 export const CATALOG_ROW_OPTIONS = [2, 3, 4, 6] as const;

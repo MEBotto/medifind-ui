@@ -16,6 +16,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatDistance } from "@/lib/formatters";
 
+import { PharmacyFavoriteButton } from "./PharmacyFavoriteButton";
+
+import { useFavoritePharmacies } from "@/features/favorites/hooks/useFavoritePharmacies";
+
 import type { PharmacyCardData } from "../types/pharmacy.types";
 
 interface PharmacyDetailHeaderProps {
@@ -53,6 +57,13 @@ export function PharmacyDetailHeader({
   pharmacy,
   productsCount,
 }: PharmacyDetailHeaderProps) {
+  const { isFavorite, isPending, isLoading, toggleFavorite } =
+    useFavoritePharmacies();
+
+  const favorite = isFavorite(pharmacy.id);
+
+  const favoriteLoading = isLoading || isPending(pharmacy.id);
+
   const distance = formatDistance(pharmacy.distanceKm);
 
   const hasCoordinates =
@@ -161,6 +172,7 @@ export function PharmacyDetailHeader({
                   variant="outline"
                   className={cn(
                     "gap-1.5 rounded-full border-transparent",
+
                     pharmacy.isOpen
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
                       : "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400",
@@ -173,6 +185,22 @@ export function PharmacyDetailHeader({
                   )}
 
                   {pharmacy.isOpen ? "Abierta ahora" : "Cerrada"}
+                </Badge>
+              )}
+
+              {pharmacy.onDuty && (
+                <Badge
+                  variant="outline"
+                  className="
+                    rounded-full border-transparent
+                    bg-amber-100 text-amber-700
+
+                    dark:bg-amber-950/60
+                    dark:text-amber-400
+                  "
+                >
+                  <Clock className="size-3.5!" />
+                  De turno
                 </Badge>
               )}
             </div>
@@ -227,50 +255,53 @@ export function PharmacyDetailHeader({
         </div>
 
         {/* Actions */}
-        {(phoneHref || directionsUrl) && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-5">
-            {phoneHref && (
-              <Button
-                asChild
-                variant="outline"
-                className="
-                  h-11 flex-1 gap-2 rounded-xl
-                  border-brand/30 px-5
-                  text-brand-text
-                  hover:bg-brand-soft
-                  hover:text-brand-text
-                  sm:flex-none
-                "
-              >
-                <a href={phoneHref}>
-                  <Phone className="size-4" />
-                  Contactar
-                </a>
-              </Button>
-            )}
+        <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-5">
+          {phoneHref && (
+            <Button
+              asChild
+              variant="outline"
+              className="
+                h-11 flex-1 gap-2 rounded-xl
+                border-brand/30 px-5
+                text-brand-text
+                hover:bg-brand-soft
+                hover:text-brand-text
+                sm:flex-none
+              "
+            >
+              <a href={phoneHref}>
+                <Phone className="size-4" />
+                Contactar
+              </a>
+            </Button>
+          )}
 
-            {directionsUrl && (
-              <Button
-                asChild
-                className="
-                  h-11 flex-1 gap-2 rounded-xl
-                  bg-brand px-5 text-brand-foreground
-                  hover:bg-brand-hover
-                  sm:flex-none
-                "
-              >
-                <a
-                  href={directionsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Navigation className="size-4" />
-                  Cómo llegar
-                </a>
-              </Button>
-            )}
-          </div>
-        )}
+          {directionsUrl && (
+            <Button
+              asChild
+              className="
+                h-11 flex-1 gap-2 rounded-xl
+                bg-brand px-5 text-brand-foreground
+                hover:bg-brand-hover
+                sm:flex-none
+              "
+            >
+              <a href={directionsUrl} target="_blank" rel="noopener noreferrer">
+                <Navigation className="size-4" />
+                Cómo llegar
+              </a>
+            </Button>
+          )}
+
+          <PharmacyFavoriteButton
+            pharmacyName={pharmacy.name}
+            isFavorite={favorite}
+            isLoading={favoriteLoading}
+            onClick={() => void toggleFavorite(pharmacy.id)}
+            variant="button"
+            className="flex-1 sm:flex-none"
+          />
+        </div>
       </div>
     </section>
   );

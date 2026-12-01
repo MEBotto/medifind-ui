@@ -15,9 +15,10 @@ import {
 
 interface CatalogResultsToolbarProps {
   mode?: CatalogMode;
+  remote?: boolean;
 
   total: number;
-  pharmaciesCount: number;
+  pharmaciesCount?: number;
 
   sort: CatalogSort;
   onSortChange: (sort: CatalogSort) => void;
@@ -27,6 +28,7 @@ interface CatalogResultsToolbarProps {
 
 export function CatalogResultsToolbar({
   mode = "global",
+  remote = false,
 
   total,
   pharmaciesCount,
@@ -40,11 +42,13 @@ export function CatalogResultsToolbar({
 
   const isPharmacyCatalog = mode === "pharmacy";
 
-  const sortOptions = getCatalogSortOptions(mode);
+  const sortOptions = getCatalogSortOptions(mode, remote);
 
   const selectedSort = sortOptions.some((option) => option.value === sort)
     ? sort
-    : "relevance";
+    : remote
+      ? "name-asc"
+      : "relevance";
 
   const resultsLabel = isPharmacyCatalog
     ? total === 1
@@ -76,7 +80,7 @@ export function CatalogResultsToolbar({
         </span>
 
         {/* Pharmacies count */}
-        {!isPharmacyCatalog && (
+        {!isPharmacyCatalog && pharmaciesCount !== undefined && (
           <span className="inline-flex items-center gap-2">
             <Store className="size-4" />
 

@@ -1,8 +1,4 @@
-import { useMemo } from "react";
-
 import { ProductCatalog } from "@/features/catalog/components/ProductCatalog";
-
-import { demoProductListings } from "@/features/catalog/demoProducts";
 
 import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
 
@@ -13,14 +9,6 @@ interface PharmacyProductsPageProps {
 export default function PharmacyProductsPage({
   pharmacy,
 }: PharmacyProductsPageProps) {
-  const listings = useMemo(
-    () =>
-      demoProductListings.filter(
-        ({ availability }) => availability.pharmacy.id === pharmacy.id,
-      ),
-    [pharmacy.id],
-  );
-
   return (
     <section className="min-w-0 space-y-6">
       {/* Section header */}
@@ -44,8 +32,9 @@ export default function PharmacyProductsPage({
       <ProductCatalog
         key={pharmacy.id}
         mode="pharmacy"
-        listings={listings}
+        pharmacyId={pharmacy.id}
         pharmacyName={pharmacy.name}
+        remote
       />
     </section>
   );

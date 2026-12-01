@@ -1,11 +1,14 @@
 import { useParams } from "react-router-dom";
 
-import {
-  demoProductListings,
-  demoProducts,
-} from "@/features/catalog/demoProducts";
+import { Skeleton } from "@/components/ui/skeleton";
 
-import { demoPharmacies } from "@/features/pharmacies/demoPharmacies";
+import {
+  useGetPharmacyListingDetailQuery,
+  useGetProductPharmaciesQuery,
+  type ProductAvailability,
+} from "@/features/catalog/catalogApi";
+
+import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
 
 import { catalogRoutes } from "@/features/catalog/utils/catalogRoutes";
 
@@ -18,6 +21,11 @@ import { ProductPharmacyInfo } from "@/features/catalog/components/ProductPharma
 import { ProductSpecifications } from "@/features/catalog/components/ProductSpecifications";
 import { ProductCoverageNotice } from "@/features/catalog/components/ProductCoverageNotice";
 import { ProductPharmacyComparison } from "@/features/catalog/components/ProductPharmacyComparison";
+import { ProductDetailError } from "@/features/catalog/components/ProductDetailError";
+import { PharmacyProductDetailSkeleton } from "@/features/catalog/components/PharmacyProductDetailSkeleton";
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PharmacyProductDetailPage() {
   const { productId, pharmacyId } = useParams<{
@@ -25,40 +33,179 @@ export default function PharmacyProductDetailPage() {
     pharmacyId: string;
   }>();
 
-  const listing = demoProductListings.find(
-    ({ product, availability }) =>
-      product.id === productId && availability.pharmacy.id === pharmacyId,
+  const isValidProductId = Boolean(productId && UUID_REGEX.test(productId));
+
+  const isValidPharmacyId = Boolean(pharmacyId && UUID_REGEX.test(pharmacyId));
+
+  const hasValidParams = isValidProductId && isValidPharmacyId;
+
+  // Get specific pharmacy listing
+
+  const {
+    currentData: listing,
+
+    isLoading: isLoadingListing,
+    isFetching: isFetchingListing,
+
+    isError: isListingError,
+    error: listingError,
+
+    refetch: refetchListing,
+  } = useGetPharmacyListingDetailQuery(
+    {
+      productId: productId ?? "",
+      pharmacyId: pharmacyId ?? "",
+    },
+    {
+      skip: !hasValidParams,
+
+      refetchOnMountOrArgChange: true,
+    },
   );
 
-  const pharmacy = demoPharmacies.find((item) => item.id === pharmacyId);
+  // Get other pharmacies offering the product
 
-  const demoProduct = demoProducts.find(
-    (item) => item.id === productId && item.pharmacyId === pharmacyId,
+  const {
+    currentData: pharmaciesResponse,
+
+    isLoading: isLoadingPharmacies,
+    isFetching: isFetchingPharmacies,
+
+    isError: isPharmaciesError,
+
+    refetch: refetchPharmacies,
+  } = useGetProductPharmaciesQuery(
+    {
+      productId: productId ?? "",
+
+      orderBy: "price",
+      order: "ASC",
+
+      page: 1,
+      limit: 50,
+    },
+    {
+      skip: !hasValidParams || !listing,
+
+      refetchOnMountOrArgChange: true,
+    },
   );
 
-  if (!listing || !pharmacy || !demoProduct) {
+  // Invalid route parameters
+
+  if (!hasValidParams) {
     return (
       <ProductDetailNotFound
-        description="Este producto no se encuentra publicado por la farmacia seleccionada."
-        backHref={
-          pharmacy
-            ? catalogRoutes.pharmacy(pharmacy.id)
-            : catalogRoutes.products
-        }
-        backLabel={pharmacy ? "Volver a la farmacia" : "Volver a productos"}
+        description="La publicación solicitada no es válida."
+        backHref={catalogRoutes.products}
+        backLabel="Volver a productos"
       />
     );
   }
 
-  const { product, availability } = listing;
+  // Listing loading state
 
-  const otherPharmacies = demoProductListings
-    .filter(
-      (item) =>
-        item.product.id === product.id &&
-        item.availability.pharmacy.id !== pharmacy.id,
-    )
-    .map((item) => item.availability);
+  if (!listing && (isLoadingListing || isFetchingListing)) {
+    return <PharmacyProductDetailSkeleton />;
+  }
+
+  // Listing request error
+
+  if (isListingError && !listing) {
+    const isNotFound =
+      listingError && "status" in listingError && listingError.status === 404;
+
+    if (isNotFound) {
+      return (
+        <ProductDetailNotFound
+          description="Este producto no se encuentra publicado por la farmacia seleccionada."
+          backHref={catalogRoutes.product(productId!)}
+          backLabel="Ver otras farmacias"
+        />
+      );
+    }
+
+    return (
+      <ProductDetailError
+        title="No pudimos cargar la publicación"
+        description="Ocurrió un error al consultar el producto de esta farmacia."
+        onRetry={() => void refetchListing()}
+        isRetrying={isFetchingListing}
+      />
+    );
+  }
+
+  // Listing not found
+
+  if (!listing) {
+    return (
+      <ProductDetailNotFound
+        description="No encontramos la publicación solicitada."
+        backHref={catalogRoutes.products}
+        backLabel="Volver a productos"
+      />
+    );
+  }
+
+  const { product } = listing;
+
+  // Adapt listing detail to shared availability type
+
+  const availability: ProductAvailability = {
+    listingId: listing.listingId,
+
+    pharmacy: {
+      id: listing.pharmacy.id,
+      name: listing.pharmacy.name,
+      address: listing.pharmacy.address,
+      phone: listing.pharmacy.phone,
+      lat: listing.pharmacy.lat,
+      lng: listing.pharmacy.lng,
+    },
+
+    price: listing.price,
+
+    available: listing.available,
+
+    updatedAt: listing.updatedAt,
+
+    distanceKm: null,
+  };
+
+  // Adapt pharmacy to shared UI type
+
+  const pharmacy: PharmacyCardData = {
+    id: listing.pharmacy.id,
+
+    name: listing.pharmacy.name,
+
+    address: listing.pharmacy.address,
+    phone: listing.pharmacy.phone,
+
+    lat: listing.pharmacy.lat,
+    lng: listing.pharmacy.lng,
+
+    distanceKm: null,
+
+    isOpen: null,
+    hoursLabel: null,
+  };
+
+  // Exclude current pharmacy from comparison
+
+  const otherPharmacies =
+    pharmaciesResponse?.pharmacies.filter(
+      (item) => item.pharmacy.id !== pharmacy.id,
+    ) ?? [];
+
+  const isLoadingOffers =
+    !pharmaciesResponse && (isLoadingPharmacies || isFetchingPharmacies);
+
+  const hasOffersError = isPharmaciesError && !pharmaciesResponse;
+
+  const hasMoreOffers =
+    pharmaciesResponse !== undefined &&
+    pharmaciesResponse.pagination.total > pharmaciesResponse.pharmacies.length;
 
   return (
     <div
@@ -68,11 +215,6 @@ export default function PharmacyProductDetailPage() {
       "
     >
       <ProductDetailBreadcrumb product={product} pharmacy={pharmacy} />
-
-      {/* Demo notice */}
-      <p className="text-xs text-muted-foreground">
-        Datos de demostración. Los precios y la disponibilidad son ilustrativos.
-      </p>
 
       {/* Main product */}
       <section
@@ -101,31 +243,57 @@ export default function PharmacyProductDetailPage() {
             key={availability.listingId}
             product={product}
             availability={availability}
-            stock={demoProduct.quantity}
           />
         </div>
       </section>
 
-      {/* Pharmacy */}
+      {/* Pharmacy information */}
       <ProductPharmacyInfo pharmacy={pharmacy} />
 
-      {/* Coverage */}
+      {/* Medical coverage */}
       <ProductCoverageNotice />
 
-      {/* Specifications */}
+      {/* Product specifications */}
       <ProductSpecifications product={product} />
 
       {/* Other pharmacies */}
-      {otherPharmacies.length > 0 && (
-        <ProductPharmacyComparison
-          key={availability.listingId}
-          product={product}
-          pharmacies={otherPharmacies}
-          title="Otras farmacias que venden este producto"
-          description="Consultá otras opciones de precio y disponibilidad."
-          showFilters={false}
+      {isLoadingOffers ? (
+        <section aria-busy="true" className="space-y-4">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-80 max-w-full" />
+
+            <Skeleton className="h-4 w-64 max-w-full" />
+          </div>
+
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-32 rounded-2xl" />
+          ))}
+        </section>
+      ) : hasOffersError ? (
+        <ProductDetailError
+          title="No pudimos consultar otras farmacias"
+          description="Podés seguir consultando esta publicación o reintentar la búsqueda."
+          onRetry={() => void refetchPharmacies()}
+          isRetrying={isFetchingPharmacies}
         />
-      )}
+      ) : otherPharmacies.length > 0 ? (
+        <>
+          {hasMoreOffers && (
+            <p className="text-sm text-muted-foreground">
+              Mostrando una selección de las farmacias disponibles.
+            </p>
+          )}
+
+          <ProductPharmacyComparison
+            key={availability.listingId}
+            product={product}
+            pharmacies={otherPharmacies}
+            title="Otras farmacias que venden este producto"
+            description="Consultá otras opciones de precio y disponibilidad."
+            showFilters={false}
+          />
+        </>
+      ) : null}
     </div>
   );
 }
