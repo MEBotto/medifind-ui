@@ -19,6 +19,7 @@ import { formatPrice, formatDistance } from "@/lib/formatters";
 
 import { getProductName } from "../utils/getProductName";
 import { catalogRoutes } from "../utils/catalogRoutes";
+import { priceToCents } from "@/features/cart/priceToCents";
 
 import type { CatalogProduct, ProductAvailability } from "../catalogApi";
 
@@ -46,11 +47,7 @@ export function ProductListingCard({
 
   const available = availability.available;
 
-  const hasPrice =
-    availability.price !== null &&
-    availability.price.trim() !== "" &&
-    Number.isFinite(Number(availability.price)) &&
-    Number(availability.price) >= 0;
+  const hasPrice = priceToCents(availability.price) !== null;
 
   const canAddToCart = available && hasPrice && !isAddingToCart;
 

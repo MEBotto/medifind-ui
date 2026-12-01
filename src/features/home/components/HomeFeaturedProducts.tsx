@@ -2,6 +2,8 @@ import { HomeSectionHeader } from "./HomeSectionHeader";
 
 import { ProductListingsCarousel } from "@/features/catalog/components/ProductListingsCarousel";
 
+import { useAddDemoProductToCart } from "@/features/cart/useAddDemoProductToCart";
+
 import {
   toProductListing,
   type DemoProduct,
@@ -10,7 +12,6 @@ import {
 interface HomeFeaturedProductsProps {
   products: DemoProduct[];
   isLoading?: boolean;
-  onAddToCart: () => void;
 }
 
 const FEATURED_PRODUCTS_LIMIT = 12;
@@ -20,8 +21,9 @@ const FEATURED_AUTOPLAY_DELAY = 5000;
 export function HomeFeaturedProducts({
   products,
   isLoading = false,
-  onAddToCart,
 }: HomeFeaturedProductsProps) {
+  const { addDemoProductToCart } = useAddDemoProductToCart();
+
   const featuredListings = products
     .slice(0, FEATURED_PRODUCTS_LIMIT)
     .map(toProductListing);
@@ -37,7 +39,7 @@ export function HomeFeaturedProducts({
 
       <ProductListingsCarousel
         listings={featuredListings}
-        onAddToCart={onAddToCart}
+        onAddToCart={addDemoProductToCart}
         isLoading={isLoading}
         skeletonCount={6}
         ariaLabel="Productos destacados"

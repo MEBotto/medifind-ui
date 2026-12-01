@@ -1,16 +1,10 @@
 import { useMemo } from "react";
 
-import { useOutletContext } from "react-router-dom";
-
 import { ProductCatalog } from "@/features/catalog/components/ProductCatalog";
 
 import { demoProductListings } from "@/features/catalog/demoProducts";
 
 import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
-
-interface OutletContextType {
-  handleAddToCart: () => void;
-}
 
 interface PharmacyProductsPageProps {
   pharmacy: PharmacyCardData;
@@ -19,8 +13,6 @@ interface PharmacyProductsPageProps {
 export default function PharmacyProductsPage({
   pharmacy,
 }: PharmacyProductsPageProps) {
-  const { handleAddToCart } = useOutletContext<OutletContextType>();
-
   const listings = useMemo(
     () =>
       demoProductListings.filter(
@@ -54,7 +46,6 @@ export default function PharmacyProductsPage({
         mode="pharmacy"
         listings={listings}
         pharmacyName={pharmacy.name}
-        onAddToCart={handleAddToCart}
       />
     </section>
   );

@@ -16,24 +16,24 @@ export function useAddToCart() {
     product: CatalogProduct,
     availability: ProductAvailability,
     quantity = 1,
-    stock?: number,
+    stock?: number | null,
   ): boolean {
     const currentQuantity = getItemQuantity(availability.listingId);
 
-    if (typeof stock === "number" && currentQuantity + quantity > stock) {
+    if (stock != null && currentQuantity + quantity > stock) {
       toast.error("Stock insuficiente", {
-        description:
-          "No hay suficientes unidades disponibles para agregar al carrito.",
+        description: "No hay suficientes unidades disponibles.",
       });
 
       return false;
     }
 
-    const added = addProduct(product, availability, quantity);
+    const added = addProduct(product, availability, quantity, stock);
 
     if (!added) {
       toast.error("No se pudo agregar el producto", {
-        description: "Verificá la disponibilidad y la cantidad seleccionada.",
+        description:
+          "Verificá la disponibilidad, el precio y la cantidad seleccionada.",
       });
 
       return false;

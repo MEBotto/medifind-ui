@@ -1,4 +1,4 @@
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { HomeHero } from "@/features/home/components/HomeHero";
 import { HomeCategories } from "@/features/home/components/HomeCategories";
@@ -16,6 +16,8 @@ import {
   writeCatalogFilters,
 } from "@/features/catalog/utils/catalogFilters";
 
+import { catalogRoutes } from "@/features/catalog/utils/catalogRoutes";
+
 import {
   demoCategories,
   demoPharmacies,
@@ -25,10 +27,6 @@ import { normalizeText } from "@/lib/normalizeText";
 
 import type { HomeCategory } from "@/features/home/types/home.types";
 import type { PharmacyCardData } from "@/features/pharmacies/types/pharmacy.types";
-
-interface OutletContextType {
-  handleAddToCart: () => void;
-}
 
 const categoryMapping: Record<string, string[]> = {
   medicamentos: ["Medicamento", "Medicamentos"],
@@ -41,14 +39,12 @@ const categoryMapping: Record<string, string[]> = {
 export default function DashboardPage() {
   const navigate = useNavigate();
 
-  const { handleAddToCart } = useOutletContext<OutletContextType>();
-
   const handleViewProducts = () => {
-    navigate("/dashboard/products");
+    navigate(catalogRoutes.products);
   };
 
   const handleViewPharmacies = () => {
-    navigate("/dashboard/pharmacies");
+    navigate(catalogRoutes.pharmacies);
   };
 
   const handleCategorySelect = (category: HomeCategory) => {
@@ -79,13 +75,13 @@ export default function DashboardPage() {
     });
 
     navigate({
-      pathname: "/dashboard/products",
+      pathname: catalogRoutes.products,
       search: params.toString(),
     });
   };
 
   const handlePharmacySelect = (pharmacy: PharmacyCardData) => {
-    navigate(`/dashboard/pharmacies/${encodeURIComponent(pharmacy.id)}`);
+    navigate(catalogRoutes.pharmacy(pharmacy.id));
   };
 
   return (
@@ -110,10 +106,7 @@ export default function DashboardPage() {
       />
 
       {/* Featured products */}
-      <HomeFeaturedProducts
-        products={demoProducts}
-        onAddToCart={handleAddToCart}
-      />
+      <HomeFeaturedProducts products={demoProducts} />
 
       {/* How it works */}
       <HomeHowItWorks />

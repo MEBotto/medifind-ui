@@ -19,23 +19,25 @@ import type {
   CatalogMode,
 } from "@/features/catalog/types/catalogFilters.types";
 
+import { useAddDemoProductToCart } from "@/features/cart/useAddDemoProductToCart";
+
 import { useCatalogFilters } from "@/features/catalog/hooks/useCatalogFilters";
 import { useCatalogGridColumns } from "@/features/catalog/hooks/useCatalogGridColumns";
 
 interface ProductCatalogProps {
   listings: readonly CatalogListing[];
-  onAddToCart: () => void;
   pharmacyName?: string;
   mode?: CatalogMode;
 }
 
 export function ProductCatalog({
   listings,
-  onAddToCart,
   pharmacyName,
   mode = pharmacyName ? "pharmacy" : "global",
 }: ProductCatalogProps) {
   const isPharmacyCatalog = mode === "pharmacy";
+
+  const { addDemoProductToCart } = useAddDemoProductToCart();
 
   const resultsRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -316,7 +318,7 @@ export function ProductCatalog({
           <div ref={gridRef} className="w-full min-w-0">
             <ProductListingsGrid
               listings={paginatedListings}
-              onAddToCart={onAddToCart}
+              onAddToCart={addDemoProductToCart}
               showPharmacy={!isPharmacyCatalog}
               skeletonCount={pageSize}
               emptyState={

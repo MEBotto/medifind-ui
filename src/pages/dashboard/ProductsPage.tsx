@@ -1,16 +1,8 @@
-import { useOutletContext } from "react-router-dom";
-
 import { ProductCatalog } from "@/features/catalog/components/ProductCatalog";
 
 import { demoProductListings } from "@/features/catalog/demoProducts";
 
-interface OutletContextType {
-  handleAddToCart: () => void;
-}
-
 export default function ProductsPage() {
-  const { handleAddToCart } = useOutletContext<OutletContextType>();
-
   return (
     <div className="mx-auto w-full max-w-450 min-w-0 space-y-6 pb-8">
       {/* Page header */}
@@ -32,11 +24,7 @@ export default function ProductsPage() {
       </header>
 
       {/* Products catalog */}
-      <ProductCatalog
-        mode="global"
-        listings={demoProductListings}
-        onAddToCart={handleAddToCart}
-      />
+      <ProductCatalog mode="global" listings={demoProductListings} />
     </div>
   );
 }

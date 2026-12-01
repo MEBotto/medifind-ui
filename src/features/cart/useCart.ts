@@ -9,6 +9,10 @@ import {
   selectCartQuantity,
   selectCartTotalCents,
   selectCartByPharmacy,
+  selectCartProductsCount,
+  selectCartPharmaciesCount,
+  selectCartHasStockIssues,
+  selectCartCanCheckout,
 } from "./cartSlice";
 
 import type {
@@ -33,14 +37,37 @@ export function useCart() {
   const dispatch = useAppDispatch();
 
   const items = useAppSelector(selectCartItems);
+
   const quantity = useAppSelector(selectCartQuantity);
+
   const totalCents = useAppSelector(selectCartTotalCents);
+
   const groups = useAppSelector(selectCartByPharmacy);
 
-  function addListing(listing: CartListing, amount = 1): boolean {
+  const productsCount = useAppSelector(selectCartProductsCount);
+
+  const pharmaciesCount = useAppSelector(selectCartPharmaciesCount);
+
+  const hasStockIssues = useAppSelector(selectCartHasStockIssues);
+
+  const canCheckout = useAppSelector(selectCartCanCheckout);
+
+  function getItemQuantity(listingId: string): number {
+    return items.find((item) => item.listingId === listingId)?.quantity ?? 0;
+  }
+
+  function addListing(
+    listing: CartListing,
+    amount = 1,
+    stock?: number | null,
+  ): boolean {
     const unitPriceCents = priceToCents(listing.price);
 
     const existing = items.find((item) => item.listingId === listing.listingId);
+
+    const nextQuantity = amount + (existing?.quantity ?? 0);
+
+    const knownStock = stock ?? existing?.stock;
 
     if (
       !listing.available ||
@@ -50,8 +77,17 @@ export function useCart() {
       !listing.pharmacy.id ||
       !Number.isSafeInteger(amount) ||
       amount < 1 ||
-      amount + (existing?.quantity ?? 0) > 999 ||
+      nextQuantity > 999 ||
       (!existing && items.length >= 100)
+    ) {
+      return false;
+    }
+
+    if (
+      knownStock != null &&
+      (!Number.isSafeInteger(knownStock) ||
+        knownStock < 0 ||
+        nextQuantity > knownStock)
     ) {
       return false;
     }
@@ -61,11 +97,18 @@ export function useCart() {
         listingId: listing.listingId,
         productId: listing.product.id,
         pharmacyId: listing.pharmacy.id,
+
         pharmacyName: listing.pharmacy.name,
         name: getProductName(listing.product),
+
         image: listing.product.image,
+        presentation: listing.product.presentation,
+
         unitPriceCents,
         quantity: amount,
+
+        available: listing.available,
+        stock: knownStock,
       }),
     );
 
@@ -76,6 +119,7 @@ export function useCart() {
     product: CatalogProduct,
     availability: ProductAvailability,
     amount = 1,
+    stock?: number | null,
   ): boolean {
     return addListing(
       {
@@ -83,11 +127,40 @@ export function useCart() {
         product,
       },
       amount,
+      stock,
     );
   }
 
-  function getItemQuantity(listingId: string): number {
-    return items.find((item) => item.listingId === listingId)?.quantity ?? 0;
+  function changeQuantity(listingId: string, newQuantity: number): boolean {
+    const item = items.find((item) => item.listingId === listingId);
+
+    if (
+      !item ||
+      !Number.isSafeInteger(newQuantity) ||
+      newQuantity < 1 ||
+      newQuantity > 999
+    ) {
+      return false;
+    }
+
+    const isIncreasing = newQuantity > item.quantity;
+
+    if (
+      isIncreasing &&
+      (item.available === false ||
+        (item.stock != null && newQuantity > item.stock))
+    ) {
+      return false;
+    }
+
+    dispatch(
+      setQuantity({
+        listingId,
+        quantity: newQuantity,
+      }),
+    );
+
+    return true;
   }
 
   return {
@@ -96,12 +169,15 @@ export function useCart() {
     totalCents,
     groups,
 
+    productsCount,
+    pharmaciesCount,
+    hasStockIssues,
+    canCheckout,
+
     addListing,
     addProduct,
     getItemQuantity,
-
-    changeQuantity: (listingId: string, quantity: number) =>
-      dispatch(setQuantity({ listingId, quantity })),
+    changeQuantity,
 
     remove: (listingId: string) => dispatch(removeItem(listingId)),
 
