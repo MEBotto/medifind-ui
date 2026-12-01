@@ -3,16 +3,16 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { Toaster } from "@/components/ui/sonner";
 import { PageLoader } from "@/components/common/PageLoader";
+import { ScrollToTop } from "@/components/common/ScrollToTop";
 
 import { RequireSession } from "@/features/auth/RequireSession";
-
-import { ScrollToTop } from "@/components/common/ScrollToTop";
 
 // Layouts
 const DashboardLayout = lazy(() => import("@/layouts/DashboardLayout"));
 
 // Authentication
 const Login = lazy(() => import("@/pages/auth/LoginPage"));
+
 const Register = lazy(() => import("@/pages/auth/RegisterPage"));
 
 // Public pages
@@ -22,6 +22,11 @@ const Products = lazy(() => import("@/pages/dashboard/ProductsPage"));
 
 const ProductDetail = lazy(() => import("@/pages/dashboard/ProductDetailPage"));
 
+const PharmacyProductDetail = lazy(
+  () => import("@/pages/dashboard/PharmacyProductDetailPage"),
+);
+
+// Legacy listing route
 const ListingDetail = lazy(() => import("@/pages/dashboard/ListingDetailPage"));
 
 const Pharmacies = lazy(() => import("@/pages/dashboard/PharmaciesPage"));
@@ -65,7 +70,15 @@ function App() {
 
             {/* Public catalog */}
             <Route path="products" element={<Products />} />
+
             <Route path="products/:productId" element={<ProductDetail />} />
+
+            <Route
+              path="products/:productId/pharmacies/:pharmacyId"
+              element={<PharmacyProductDetail />}
+            />
+
+            {/* Legacy listing route */}
             <Route path="listings/:listingId" element={<ListingDetail />} />
 
             {/* Public pharmacies */}

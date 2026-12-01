@@ -18,6 +18,7 @@ import { PharmacyBadge } from "./PharmacyBadge";
 import { formatPrice, formatDistance } from "@/lib/formatters";
 
 import { getProductName } from "../utils/getProductName";
+import { catalogRoutes } from "../utils/catalogRoutes";
 
 import type { CatalogProduct, ProductAvailability } from "../catalogApi";
 
@@ -55,9 +56,10 @@ export function ProductListingCard({
 
   const distance = formatDistance(availability.distanceKm);
 
-  const productUrl = `/dashboard/listings/${encodeURIComponent(
-    availability.listingId,
-  )}`;
+  const productUrl = catalogRoutes.pharmacyProduct(
+    product.id,
+    availability.pharmacy.id,
+  );
 
   const handleAddToCart = () => {
     if (!canAddToCart) return;

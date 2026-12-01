@@ -1,5 +1,8 @@
-import { useAppSelector } from '@/app/hooks';
-import { selectCheckoutPreview, selectCheckoutRequests } from './checkoutSelectors';
+import { useAppSelector } from "@/app/hooks";
+import {
+  selectCheckoutPreview,
+  selectCheckoutRequests,
+} from "./checkoutSelectors";
 
 export function useCheckout() {
   const preview = useAppSelector(selectCheckoutPreview);
