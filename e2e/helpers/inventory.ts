@@ -95,3 +95,44 @@ export async function expectInventoryStock(
     expectedStock,
   );
 }
+
+export async function updateInventoryStock(
+  request: APIRequestContext,
+  session: AdminSession,
+  listingId: string,
+  quantity: number,
+): Promise<InventoryItem> {
+  if (!Number.isSafeInteger(quantity) || quantity < 0) {
+    throw new Error("Inventory quantity must be a non-negative integer");
+  }
+
+  const response = await request.patch(
+    `${session.apiBaseUrl}/pharmacy-inventory/${listingId}`,
+    {
+      headers: {
+        Authorization: session.authorization,
+      },
+
+      data: {
+        quantity,
+      },
+    },
+  );
+
+  try {
+    expect(
+      response.ok(),
+      `Unable to update stock for listing ${listingId}`,
+    ).toBe(true);
+
+    const result = (await response.json()) as InventoryItem;
+
+    expect(result.id).toBe(listingId);
+
+    expect(result.quantity).toBe(quantity);
+
+    return result;
+  } finally {
+    await response.dispose();
+  }
+}
