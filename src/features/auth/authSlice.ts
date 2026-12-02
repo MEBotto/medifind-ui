@@ -5,6 +5,8 @@ export interface AuthUser {
   username: string;
   email: string;
   role: string | null;
+  avatarId?: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface Session {

@@ -11,7 +11,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "@/app/hooks";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useMyProfile } from "@/features/users/hooks/useMyProfile";
+import { usePrivateImage } from "@/features/media/usePrivateImage";
 
 import {
   DropdownMenu,
@@ -44,6 +46,8 @@ const UserMenu = () => {
 
   const session = useAppSelector((state) => state.auth.session);
   const { logout, isLoggingOut } = useLogout();
+  const { profile } = useMyProfile();
+  const avatarSrc = usePrivateImage(profile?.avatarUrl);
 
   if (!session) {
     return (
@@ -82,6 +86,7 @@ const UserMenu = () => {
 
   const userAvatar = (
     <Avatar className="size-10 border border-sky-200 dark:border-sky-800">
+      {avatarSrc && <AvatarImage key={avatarSrc} src={avatarSrc} alt={"Avatar de " + user.username} />}
       <AvatarFallback
         className="
           bg-sky-100 text-[#1679ae]

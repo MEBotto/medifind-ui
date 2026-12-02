@@ -95,3 +95,19 @@ test('return path only accepts dashboard destinations', () => {
   assert.equal(returnPath({ from: '/dashboard/checkout?x=1' }), '/dashboard/checkout?x=1');
   for (const from of ['//evil.example', 'https://evil.example', '/login', '/dashboard/\\evil']) assert.equal(returnPath({ from }), '/dashboard');
 });
+
+const { imageRect } = await import('../src/features/media/cropGeometry.ts');
+const { privateMediaEndpoint } = await import('../src/features/media/mediaPaths.ts');
+test('media crop covers the avatar and preserves product aspect ratio', () => {
+  assert.deepEqual(imageRect(1000, 500, 512, 512, 'cover', 1, 0, 0), { width: 1024, height: 512, x: -256, y: 0 });
+  assert.deepEqual(imageRect(1000, 500, 800, 800, 'contain', 1, 0, 0), { width: 800, height: 400, x: 0, y: 200 });
+  assert.equal(imageRect(1000, 500, 512, 512, 'cover', 1, 1, 0).x, 0);
+  assert.equal(imageRect(1000, 500, 512, 512, 'cover', 1, -1, 0).x, -512);
+});
+test('private media only accepts the authenticated API path, never external destinations', () => {
+  const id = '123e4567-e89b-42d3-a456-426614174000';
+  assert.equal(privateMediaEndpoint('/api/media/' + id), '/media/' + id);
+  for (const path of ['https://evil.example/api/media/' + id, '/api/media/public/' + id, '/api/media/' + id + '?x=1', '//evil.example', '/api/media/../auth/me', null]) {
+    assert.equal(privateMediaEndpoint(path), null);
+  }
+});

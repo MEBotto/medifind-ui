@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { loginAsCustomer } from "../helpers/auth";
+import { getCustomerCredentials } from "../config/env";
 
 test.describe("MediFind - Customer authentication", () => {
   test("should login as a customer", async ({ page }) => {
@@ -15,6 +16,8 @@ test.describe("MediFind - Customer authentication", () => {
     await page.goto("/dashboard/account");
 
     await expect(page).toHaveURL(/\/dashboard\/account\/?$/);
+    await expect(page.getByRole("heading", { name: "Mi cuenta" })).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: getCustomerCredentials().email })).toBeVisible();
   });
 
   test("should preserve the session after reload", async ({ page }) => {
