@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 
 import { formatPrice, formatDistance } from "@/lib/formatters";
 
+import { priceToCents } from "@/features/cart/priceToCents";
+
 import { catalogRoutes } from "../utils/catalogRoutes";
 
 import type { CatalogProduct, ProductAvailability } from "../catalogApi";
@@ -25,6 +27,10 @@ export function ProductPharmacyOfferCard({
   const { pharmacy } = availability;
 
   const distance = formatDistance(availability.distanceKm);
+
+  const hasPrice = priceToCents(availability.price) !== null;
+
+  const showBestPrice = isBestPrice && availability.available && hasPrice;
 
   return (
     <article
@@ -91,8 +97,9 @@ export function ProductPharmacyOfferCard({
           </div>
         </div>
 
+        {/* Estimated price */}
         <div className="space-y-1 sm:text-right">
-          {isBestPrice && (
+          {showBestPrice && (
             <Badge
               variant="outline"
               className="
@@ -104,18 +111,23 @@ export function ProductPharmacyOfferCard({
                 dark:text-emerald-400
               "
             >
-              Menor precio
+              Menor precio informado
             </Badge>
           )}
 
           <p className="text-2xl font-bold tracking-tight">
-            {formatPrice(availability.price)}
+            {hasPrice ? formatPrice(availability.price) : "A confirmar"}
           </p>
 
-          <p className="text-xs text-muted-foreground">Precio sin cobertura</p>
+          <p className="text-xs text-muted-foreground">
+            {hasPrice
+              ? "Precio estimado sin cobertura"
+              : "Precio a consultar en farmacia"}
+          </p>
         </div>
       </div>
 
+      {/* Availability and actions */}
       <div
         className="
           flex flex-wrap items-center justify-between

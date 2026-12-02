@@ -21,7 +21,10 @@ import { baseApi } from "@/services/baseApi";
 
 import { createPersistConfig } from "./persistence/persistConfig";
 
+import { sessionIsolationMiddleware } from "./middleware/sessionIsolationMiddleware";
+
 // Root reducer
+
 const rootReducer = combineReducers({
   auth: authReducer,
 
@@ -33,12 +36,15 @@ const rootReducer = combineReducers({
 });
 
 // Persistence configuration
+
 const persistConfig = createPersistConfig<ReturnType<typeof rootReducer>>();
 
 // Persisted reducer
+
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
 // Redux store
+
 export const store = configureStore({
   reducer: persistedReducer,
 
@@ -47,18 +53,21 @@ export const store = configureStore({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },
-    }).concat(baseApi.middleware),
+    }).concat(sessionIsolationMiddleware, baseApi.middleware),
 
   devTools: import.meta.env.DEV,
 });
 
 // Redux Persist
+
 export const persistor = persistStore(store);
 
 // RTK Query listeners
+
 setupListeners(store.dispatch);
 
 // Types
+
 export type RootState = ReturnType<typeof store.getState>;
 
 export type AppDispatch = typeof store.dispatch;

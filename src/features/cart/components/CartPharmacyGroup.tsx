@@ -15,6 +15,8 @@ interface CartPharmacyGroupProps {
   items: CartItem[];
   totalCents: number;
 
+  disabled?: boolean;
+
   onQuantityChange: (listingId: string, quantity: number) => void;
 
   onRemove: (listingId: string) => void;
@@ -24,6 +26,7 @@ export function CartPharmacyGroup({
   pharmacyId,
   items,
   totalCents,
+  disabled = false,
   onQuantityChange,
   onRemove,
 }: CartPharmacyGroupProps) {
@@ -32,6 +35,10 @@ export function CartPharmacyGroup({
   const pharmacyName = items[0]?.pharmacyName ?? "Farmacia";
 
   const unitsCount = items.reduce((total, item) => total + item.quantity, 0);
+
+  const hasUnknownPrice = items.some((item) => item.hasUnknownPrice === true);
+
+  const hasKnownPrice = items.some((item) => item.hasUnknownPrice !== true);
 
   return (
     <section
@@ -87,6 +94,7 @@ export function CartPharmacyGroup({
           <CartItemCard
             key={item.listingId}
             item={item}
+            disabled={disabled}
             onQuantityChange={onQuantityChange}
             onRemove={onRemove}
           />
@@ -105,12 +113,20 @@ export function CartPharmacyGroup({
         "
       >
         <span className="text-sm font-medium text-muted-foreground">
-          Subtotal farmacia
+          {hasUnknownPrice ? "Subtotal informado" : "Subtotal farmacia"}
         </span>
 
-        <span className="text-xl font-bold tabular-nums">
-          {formatPriceFromCents(totalCents)}
-        </span>
+        <div className="space-y-1 text-right">
+          <p className="text-xl font-bold tabular-nums">
+            {hasKnownPrice ? formatPriceFromCents(totalCents) : "A confirmar"}
+          </p>
+
+          {hasUnknownPrice && hasKnownPrice && (
+            <p className="text-xs text-muted-foreground">
+              + productos con precio a confirmar
+            </p>
+          )}
+        </div>
       </footer>
     </section>
   );

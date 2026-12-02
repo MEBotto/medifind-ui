@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { ShoppingCart, ArrowLeftRight, ShoppingBag } from "lucide-react";
+import {
+  ShoppingCart,
+  ArrowLeftRight,
+  ShoppingBag,
+  Loader2,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -28,8 +33,9 @@ export function ProductPurchasePanel({
   stock,
 }: ProductPurchasePanelProps) {
   const [quantity, setQuantity] = useState(1);
+  const [isAdding, setIsAdding] = useState(false);
 
-  const { addToCart, getItemQuantity } = useAddToCart();
+  const { addToCart, getItemQuantity, canModify, isSyncing } = useAddToCart();
 
   const unitPriceCents = priceToCents(availability.price);
 
@@ -43,28 +49,43 @@ export function ProductPurchasePanel({
   const selectedQuantity = Math.min(quantity, Math.max(1, maxQuantity));
 
   const canAddToCart =
-    availability.available && unitPriceCents !== null && maxQuantity > 0;
+    canModify && !isAdding && availability.available && maxQuantity > 0;
 
   const subtotal =
     unitPriceCents !== null ? unitPriceCents * selectedQuantity : null;
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!canAddToCart) return;
 
-    const added = addToCart(product, availability, selectedQuantity, stock);
+    setIsAdding(true);
 
-    if (added) {
-      setQuantity(1);
+    try {
+      const added = await addToCart(
+        product,
+        availability,
+        selectedQuantity,
+        stock,
+      );
+
+      if (added) {
+        setQuantity(1);
+      }
+    } finally {
+      setIsAdding(false);
     }
   };
 
-  const buttonLabel = !availability.available
-    ? "Producto no disponible"
-    : unitPriceCents === null
-      ? "Consultar precio"
-      : maxQuantity === 0
-        ? "Cantidad máxima alcanzada"
-        : "Agregar al carrito";
+  const buttonLabel = isAdding
+    ? "Agregando al carrito..."
+    : isSyncing
+      ? "Sincronizando carrito..."
+      : !availability.available
+        ? "Producto no disponible"
+        : maxQuantity === 0
+          ? "Cantidad máxima alcanzada"
+          : !canModify
+            ? "Carrito no disponible"
+            : "Agregar al carrito";
 
   return (
     <div
@@ -72,11 +93,12 @@ export function ProductPurchasePanel({
         space-y-5 border-t border-slate-200 pt-5
         dark:border-slate-800
       "
+      aria-busy={isAdding || isSyncing}
     >
       {/* Price */}
       <div className="space-y-1">
         <p className="text-sm font-medium text-muted-foreground">
-          Precio sin cobertura médica
+          Precio estimado sin cobertura médica
         </p>
 
         <p
@@ -139,20 +161,31 @@ export function ProductPurchasePanel({
           </div>
         )}
 
-        {subtotal !== null && canAddToCart && (
+        {availability.available && maxQuantity > 0 && (
           <div
             className="
               flex items-center justify-between
-              border-t border-slate-200 pt-4
+              gap-3 border-t border-slate-200 pt-4
               dark:border-slate-700
             "
           >
-            <span className="text-sm text-muted-foreground">Subtotal</span>
+            <span className="text-sm text-muted-foreground">
+              Subtotal estimado
+            </span>
 
             <span className="text-xl font-bold tabular-nums">
-              {formatPriceFromCents(subtotal)}
+              {subtotal !== null
+                ? formatPriceFromCents(subtotal)
+                : "A confirmar"}
             </span>
           </div>
+        )}
+
+        {unitPriceCents === null && availability.available && (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Podés agregar este medicamento al carrito. Su precio definitivo se
+            confirmará en la farmacia.
+          </p>
         )}
       </div>
 
@@ -175,7 +208,12 @@ export function ProductPurchasePanel({
             disabled:cursor-not-allowed
           "
         >
-          <ShoppingCart className="size-5" />
+          {isAdding || isSyncing ? (
+            <Loader2 className="size-5 animate-spin" />
+          ) : (
+            <ShoppingCart className="size-5" />
+          )}
+
           {buttonLabel}
         </Button>
 

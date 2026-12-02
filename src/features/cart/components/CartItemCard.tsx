@@ -16,6 +16,8 @@ import type { CartItem } from "../cartSlice";
 interface CartItemCardProps {
   item: CartItem;
 
+  disabled?: boolean;
+
   onQuantityChange: (listingId: string, quantity: number) => void;
 
   onRemove: (listingId: string) => void;
@@ -23,18 +25,24 @@ interface CartItemCardProps {
 
 export function CartItemCard({
   item,
+  disabled = false,
   onQuantityChange,
   onRemove,
 }: CartItemCardProps) {
   const subtotalCents = item.unitPriceCents * item.quantity;
 
+  const hasUnknownPrice = item.hasUnknownPrice === true;
+
   const isUnavailable = item.available === false || item.stock === 0;
 
-  const exceedsStock = item.stock != null && item.quantity > item.stock;
+  const exceedsStock =
+    item.sufficientStock === false ||
+    (item.stock != null && item.quantity > item.stock);
 
-  const maxQuantity = isUnavailable
-    ? item.quantity
-    : Math.max(1, Math.min(item.stock ?? 999, 999));
+  const maxQuantity =
+    isUnavailable || exceedsStock
+      ? item.quantity
+      : Math.max(1, Math.min(item.stock ?? 999, 999));
 
   const productUrl = catalogRoutes.pharmacyProduct(
     item.productId,
@@ -81,7 +89,9 @@ export function CartItemCard({
               )}
 
               <p className="text-sm text-muted-foreground">
-                {formatPriceFromCents(item.unitPriceCents)} / unidad
+                {hasUnknownPrice
+                  ? "Precio a confirmar en farmacia"
+                  : `${formatPriceFromCents(item.unitPriceCents)} / unidad`}
               </p>
             </div>
 
@@ -89,6 +99,7 @@ export function CartItemCard({
               type="button"
               variant="ghost"
               size="icon"
+              disabled={disabled}
               aria-label={`Eliminar ${item.name}`}
               onClick={() => onRemove(item.listingId)}
               className="
@@ -110,9 +121,11 @@ export function CartItemCard({
             </p>
           )}
 
-          {!isUnavailable && item.stock == null && (
+          {!isUnavailable && item.stock == null && !exceedsStock && (
             <p className="text-xs text-muted-foreground">
-              Cantidad sujeta a confirmación
+              {item.sufficientStock === true
+                ? "Stock suficiente para esta cantidad"
+                : "Cantidad sujeta a confirmación"}
             </p>
           )}
 
@@ -124,14 +137,16 @@ export function CartItemCard({
                 onQuantityChange(item.listingId, quantity)
               }
               max={maxQuantity}
-              disabled={isUnavailable}
+              disabled={disabled || isUnavailable}
             />
 
             <div className="space-y-0.5 text-right">
               <p className="text-xs text-muted-foreground">Subtotal</p>
 
               <p className="text-lg font-bold tabular-nums sm:text-xl">
-                {formatPriceFromCents(subtotalCents)}
+                {hasUnknownPrice
+                  ? "A confirmar"
+                  : formatPriceFromCents(subtotalCents)}
               </p>
             </div>
           </div>

@@ -8,6 +8,10 @@ import { PageLoader } from "@/components/common/PageLoader";
 
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 
+import { AppErrorBoundary } from "@/components/common/AppErrorBoundary";
+
+import { ConnectionStatus } from "@/components/common/ConnectionStatus";
+
 import { RequireSession } from "@/features/auth/RequireSession";
 
 import { AuthDialogProvider } from "@/features/auth/context/AuthDialogProvider";
@@ -64,71 +68,99 @@ const Reports = lazy(() => import("@/pages/dashboard/ReportsPage"));
 
 const MyProducts = lazy(() => import("@/pages/dashboard/MyProductsPage"));
 
+// Application
+
 function App() {
   return (
-    <AuthDialogProvider>
-      <ScrollToTop />
+    <>
+      {/* Global connection status */}
 
-      <Suspense fallback={<PageLoader fullScreen />}>
-        <Routes>
-          {/* Root redirect */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <ConnectionStatus />
 
-          {/* Authentication */}
-          <Route path="/login" element={<Login />} />
+      {/* Application error protection */}
 
-          <Route path="/register" element={<Register />} />
+      <AppErrorBoundary>
+        <AuthDialogProvider>
+          <ScrollToTop />
 
-          {/* Dashboard */}
-          <Route path="/dashboard" element={<DashboardLayout />}>
-            {/* Home */}
-            <Route index element={<DashboardIndex />} />
+          <Suspense fallback={<PageLoader fullScreen />}>
+            <Routes>
+              {/* Root redirect */}
 
-            {/* Public catalog */}
-            <Route path="products" element={<Products />} />
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-            <Route path="products/:productId" element={<ProductDetail />} />
+              {/* Authentication */}
 
-            <Route
-              path="products/:productId/pharmacies/:pharmacyId"
-              element={<PharmacyProductDetail />}
-            />
+              <Route path="/login" element={<Login />} />
 
-            {/* Legacy listing route */}
-            <Route path="listings/:listingId" element={<ListingDetail />} />
+              <Route path="/register" element={<Register />} />
 
-            {/* Public pharmacies */}
-            <Route path="pharmacies" element={<Pharmacies />} />
+              {/* Dashboard */}
 
-            <Route path="pharmacies/:pharmacyId" element={<PharmacyDetail />} />
+              <Route path="/dashboard" element={<DashboardLayout />}>
+                {/* Home */}
 
-            {/* Public cart */}
-            <Route path="cart" element={<Cart />} />
+                <Route index element={<DashboardIndex />} />
 
-            {/* Authenticated routes */}
-            <Route element={<RequireSession />}>
-              <Route path="account" element={<Account />} />
+                {/* Public catalog */}
 
-              <Route path="checkout" element={<Checkout />} />
+                <Route path="products" element={<Products />} />
 
-              <Route path="orders" element={<Orders />} />
-            </Route>
+                <Route path="products/:productId" element={<ProductDetail />} />
 
-            {/* Staff routes */}
-            <Route element={<RequireSession staff />}>
-              <Route path="reports" element={<Reports />} />
+                <Route
+                  path="products/:productId/pharmacies/:pharmacyId"
+                  element={<PharmacyProductDetail />}
+                />
 
-              <Route path="my_products" element={<MyProducts />} />
-            </Route>
-          </Route>
+                {/* Legacy listing route */}
 
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-      </Suspense>
+                <Route path="listings/:listingId" element={<ListingDetail />} />
+
+                {/* Public pharmacies */}
+
+                <Route path="pharmacies" element={<Pharmacies />} />
+
+                <Route
+                  path="pharmacies/:pharmacyId"
+                  element={<PharmacyDetail />}
+                />
+
+                {/* Public cart */}
+
+                <Route path="cart" element={<Cart />} />
+
+                {/* Authenticated routes */}
+
+                <Route element={<RequireSession />}>
+                  <Route path="account" element={<Account />} />
+
+                  <Route path="checkout" element={<Checkout />} />
+
+                  <Route path="orders" element={<Orders />} />
+                </Route>
+
+                {/* Staff routes */}
+
+                <Route element={<RequireSession staff />}>
+                  <Route path="reports" element={<Reports />} />
+
+                  <Route path="my_products" element={<MyProducts />} />
+                </Route>
+              </Route>
+
+              {/* Fallback */}
+
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </Suspense>
+        </AuthDialogProvider>
+      </AppErrorBoundary>
+
+      {/* Global notifications */}
 
       <Toaster position="top-center" richColors />
-    </AuthDialogProvider>
+    </>
   );
 }
 

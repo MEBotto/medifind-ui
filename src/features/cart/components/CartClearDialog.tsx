@@ -31,6 +31,24 @@ export function CartClearDialog({
     }
   }, [open]);
 
+  // Prevent background scrolling while the dialog is open.
+  useEffect(() => {
+    if (!open) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+
+      document.documentElement.style.overflow = previousHtmlOverflow;
+    };
+  }, [open]);
+
   const handleConfirm = () => {
     onConfirm();
     onOpenChange(false);
@@ -41,6 +59,7 @@ export function CartClearDialog({
       ref={dialogRef}
       aria-labelledby="clear-cart-title"
       aria-describedby="clear-cart-description"
+      aria-modal="true"
       onClose={() => onOpenChange(false)}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -50,6 +69,8 @@ export function CartClearDialog({
       className="
         fixed inset-0 m-auto
         w-[calc(100%-2rem)] max-w-md
+        max-h-[calc(100dvh-2rem)]
+        overflow-y-auto overscroll-contain
         rounded-2xl border border-slate-200
         bg-white p-0 text-foreground shadow-2xl
         backdrop:bg-slate-950/50

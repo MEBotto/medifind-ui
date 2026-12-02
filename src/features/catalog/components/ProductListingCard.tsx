@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -19,7 +20,9 @@ import { formatPrice, formatDistance } from "@/lib/formatters";
 
 import { getProductName } from "../utils/getProductName";
 import { catalogRoutes } from "../utils/catalogRoutes";
+
 import { priceToCents } from "@/features/cart/priceToCents";
+import { useCart } from "@/features/cart/useCart";
 
 import type { CatalogProduct, ProductAvailability } from "../catalogApi";
 
@@ -30,7 +33,7 @@ interface ProductListingCardProps {
   onAddToCart: (
     product: CatalogProduct,
     availability: ProductAvailability,
-  ) => void;
+  ) => void | Promise<boolean | void>;
 
   isAddingToCart?: boolean;
   showPharmacy?: boolean;
@@ -43,13 +46,23 @@ export function ProductListingCard({
   isAddingToCart = false,
   showPharmacy = true,
 }: ProductListingCardProps) {
+  const [isAdding, setIsAdding] = useState(false);
+
+  const { canModify, isSyncing, getItemQuantity } = useCart();
+
   const productName = getProductName(product);
 
   const available = availability.available;
 
   const hasPrice = priceToCents(availability.price) !== null;
 
-  const canAddToCart = available && hasPrice && !isAddingToCart;
+  const currentQuantity = getItemQuantity(availability.listingId);
+
+  const hasReachedLimit = currentQuantity >= 999;
+
+  const isBusy = isAdding || isAddingToCart;
+
+  const canAddToCart = canModify && available && !isBusy && !hasReachedLimit;
 
   const distance = formatDistance(availability.distanceKm);
 
@@ -58,22 +71,33 @@ export function ProductListingCard({
     availability.pharmacy.id,
   );
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!canAddToCart) return;
 
-    onAddToCart(product, availability);
+    setIsAdding(true);
+
+    try {
+      await onAddToCart(product, availability);
+    } finally {
+      setIsAdding(false);
+    }
   };
 
-  const buttonLabel = !available
-    ? "No disponible"
-    : !hasPrice
-      ? "Consultar precio"
-      : isAddingToCart
-        ? "Agregando..."
-        : "Agregar al carrito";
+  const buttonLabel = isBusy
+    ? "Agregando..."
+    : isSyncing
+      ? "Sincronizando..."
+      : !available
+        ? "No disponible"
+        : hasReachedLimit
+          ? "Cantidad máxima alcanzada"
+          : !canModify
+            ? "Carrito no disponible"
+            : "Agregar al carrito";
 
   return (
     <Card
+      aria-busy={isBusy}
       className="
         group relative h-full min-w-0
         gap-0 overflow-hidden rounded-2xl p-2.5
@@ -256,7 +280,7 @@ export function ProductListingCard({
                 text-slate-500 dark:text-slate-400
               "
             >
-              Precio sin cobertura
+              Precio estimado sin cobertura
             </p>
 
             <p
@@ -266,7 +290,7 @@ export function ProductListingCard({
                 text-slate-900 dark:text-slate-100
               "
             >
-              {formatPrice(availability.price)}
+              {hasPrice ? formatPrice(availability.price) : "A confirmar"}
             </p>
 
             <p
@@ -275,9 +299,25 @@ export function ProductListingCard({
                 text-slate-500 dark:text-slate-400
               "
             >
-              Sin descuentos de obra social o prepaga.
+              {hasPrice
+                ? "Sin descuentos de obra social o prepaga."
+                : "El precio se confirmará en la farmacia."}
             </p>
           </div>
+
+          {currentQuantity > 0 && (
+            <div
+              className="
+                flex items-center gap-1.5
+                rounded-lg bg-brand-soft px-2 py-1.5
+                text-[11px] font-medium text-brand-text
+              "
+            >
+              <ShoppingCart className="size-3 shrink-0" />
+              {currentQuantity} {currentQuantity === 1 ? "unidad" : "unidades"}{" "}
+              en el carrito
+            </div>
+          )}
 
           <Button
             type="button"
@@ -298,7 +338,7 @@ export function ProductListingCard({
               disabled:opacity-50
             "
           >
-            {isAddingToCart ? (
+            {isBusy || isSyncing ? (
               <LoaderCircle
                 className="
                   size-4 shrink-0 animate-spin

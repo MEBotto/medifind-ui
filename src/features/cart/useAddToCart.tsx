@@ -10,14 +10,36 @@ import type {
 } from "@/features/catalog/catalogApi";
 
 export function useAddToCart() {
-  const { addProduct, getItemQuantity } = useCart();
+  const {
+    addProduct,
+    getItemQuantity,
 
-  function addToCart(
+    canModify,
+    isSyncing,
+    isLoading,
+    isMutating,
+    isError,
+  } = useCart();
+
+  async function addToCart(
     product: CatalogProduct,
     availability: ProductAvailability,
     quantity = 1,
     stock?: number | null,
-  ): boolean {
+  ): Promise<boolean> {
+    if (!canModify) {
+      toast.error(
+        isSyncing
+          ? "Estamos sincronizando tu carrito"
+          : "El carrito no está disponible",
+        {
+          description: "Esperá unos segundos o intentá nuevamente.",
+        },
+      );
+
+      return false;
+    }
+
     const currentQuantity = getItemQuantity(availability.listingId);
 
     if (stock != null && currentQuantity + quantity > stock) {
@@ -28,12 +50,12 @@ export function useAddToCart() {
       return false;
     }
 
-    const added = addProduct(product, availability, quantity, stock);
+    const added = await addProduct(product, availability, quantity, stock);
 
     if (!added) {
       toast.error("No se pudo agregar el producto", {
         description:
-          "Verificá la disponibilidad, el precio y la cantidad seleccionada.",
+          "Verificá la disponibilidad y la cantidad seleccionada, o intentá nuevamente.",
       });
 
       return false;
@@ -49,5 +71,11 @@ export function useAddToCart() {
   return {
     addToCart,
     getItemQuantity,
+
+    canModify,
+    isSyncing,
+    isLoading,
+    isMutating,
+    isError,
   };
 }

@@ -14,11 +14,11 @@ const stockByListingId = new Map(
 export function useAddDemoProductToCart() {
   const { addToCart } = useAddToCart();
 
-  function addDemoProductToCart(
+  async function addDemoProductToCart(
     product: CatalogProduct,
     availability: ProductAvailability,
     quantity = 1,
-  ): boolean {
+  ): Promise<boolean> {
     return addToCart(
       product,
       availability,

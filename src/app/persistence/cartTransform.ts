@@ -1,126 +1,133 @@
 import { createTransform } from "redux-persist";
-
-import type { CartItem } from "@/features/cart/cartSlice";
-
-interface PersistedCartState {
-  ownerId: string | null;
-  items: CartItem[];
-}
-
+import type {
+  CartItem,
+  CartState,
+  ParkedCart,
+} from "@/features/cart/cartSlice";
+import { sanitizePendingCartMerge } from "@/features/cart/cartMergePersistence";
 const MAX_ITEMS = 100;
 const MAX_QUANTITY = 999;
-
 const MAX_UNIT_PRICE = Math.floor(
   Number.MAX_SAFE_INTEGER / (MAX_ITEMS * MAX_QUANTITY),
 );
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
 }
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
+function isUuid(v: unknown): v is string {
+  return typeof v === "string" && UUID_REGEX.test(v);
 }
-
-function isOptionalString(value: unknown): value is string | null | undefined {
-  return value == null || typeof value === "string";
+function nonEmpty(v: unknown): v is string {
+  return typeof v === "string" && v.trim().length > 0;
 }
-
-function isValidCartItem(value: unknown): value is CartItem {
-  if (!isRecord(value)) return false;
-
+function optionalString(v: unknown) {
+  return v == null || typeof v === "string";
+}
+function optionalBoolean(v: unknown) {
+  return v === undefined || typeof v === "boolean";
+}
+function isValidCartItem(v: unknown): v is CartItem {
   return (
-    isNonEmptyString(value.listingId) &&
-    isNonEmptyString(value.productId) &&
-    isNonEmptyString(value.pharmacyId) &&
-    isNonEmptyString(value.name) &&
-    isNonEmptyString(value.pharmacyName) &&
-    isOptionalString(value.image) &&
-    isOptionalString(value.presentation) &&
-    typeof value.quantity === "number" &&
-    Number.isSafeInteger(value.quantity) &&
-    value.quantity >= 1 &&
-    value.quantity <= MAX_QUANTITY &&
-    typeof value.unitPriceCents === "number" &&
-    Number.isSafeInteger(value.unitPriceCents) &&
-    value.unitPriceCents >= 0 &&
-    value.unitPriceCents <= MAX_UNIT_PRICE &&
-    (value.available === undefined || typeof value.available === "boolean") &&
-    (value.stock == null ||
-      (typeof value.stock === "number" &&
-        Number.isSafeInteger(value.stock) &&
-        value.stock >= 0))
+    isRecord(v) &&
+    nonEmpty(v.listingId) &&
+    nonEmpty(v.productId) &&
+    nonEmpty(v.pharmacyId) &&
+    nonEmpty(v.name) &&
+    nonEmpty(v.pharmacyName) &&
+    optionalString(v.image) &&
+    optionalString(v.presentation) &&
+    typeof v.quantity === "number" &&
+    Number.isSafeInteger(v.quantity) &&
+    v.quantity >= 1 &&
+    v.quantity <= MAX_QUANTITY &&
+    typeof v.unitPriceCents === "number" &&
+    Number.isSafeInteger(v.unitPriceCents) &&
+    v.unitPriceCents >= 0 &&
+    v.unitPriceCents <= MAX_UNIT_PRICE &&
+    optionalBoolean(v.hasUnknownPrice) &&
+    optionalBoolean(v.available) &&
+    optionalBoolean(v.sufficientStock) &&
+    (v.stock == null ||
+      (typeof v.stock === "number" &&
+        Number.isSafeInteger(v.stock) &&
+        v.stock >= 0))
   );
 }
-
-function sanitizeCart(value: unknown): PersistedCartState {
-  const emptyCart: PersistedCartState = {
-    ownerId: null,
-    items: [],
-  };
-
-  if (!isRecord(value)) {
-    return emptyCart;
-  }
-
-  if (value.ownerId !== null && !isNonEmptyString(value.ownerId)) {
-    return emptyCart;
-  }
-
-  if (!Array.isArray(value.items)) {
-    return emptyCart;
-  }
-
+function sanitizeCartItems(value: unknown): CartItem[] {
+  if (!Array.isArray(value)) return [];
   const items: CartItem[] = [];
-  const listingIds = new Set<string>();
-
-  for (const item of value.items) {
+  const ids = new Set<string>();
+  for (const item of value) {
     if (items.length >= MAX_ITEMS) break;
-
     if (!isValidCartItem(item)) continue;
-
-    if (listingIds.has(item.listingId)) {
-      continue;
-    }
-
-    listingIds.add(item.listingId);
-
+    const listingId = item.listingId.toLowerCase();
+    if (ids.has(listingId)) continue;
+    ids.add(listingId);
     items.push({
-      listingId: item.listingId,
-      productId: item.productId,
-      pharmacyId: item.pharmacyId,
-
+      listingId,
+      productId: item.productId.toLowerCase(),
+      pharmacyId: item.pharmacyId.toLowerCase(),
       name: item.name,
       pharmacyName: item.pharmacyName,
-
       image: item.image,
       presentation: item.presentation,
-
-      unitPriceCents: item.unitPriceCents,
+      unitPriceCents: item.hasUnknownPrice ? 0 : item.unitPriceCents,
+      hasUnknownPrice: item.hasUnknownPrice === true,
       quantity: item.quantity,
-
       available: item.available,
+      sufficientStock: item.sufficientStock,
       stock: item.stock,
     });
   }
-
+  return items;
+}
+function sanitizeParkedCarts(value: unknown): Record<string, ParkedCart> {
+  const result: Record<string, ParkedCart> = {};
+  if (!isRecord(value)) return result;
+  for (const [userId, cart] of Object.entries(value)) {
+    if (!isUuid(userId) || !isRecord(cart)) continue;
+    const items = sanitizeCartItems(cart.items);
+    const pendingMerge = sanitizePendingCartMerge(cart.pendingMerge, userId);
+    if (
+      (cart.pendingMerge != null && !pendingMerge) ||
+      (!items.length && !pendingMerge)
+    )
+      continue;
+    result[userId] = {
+      items,
+      pendingMerge,
+      batchId: isUuid(cart.batchId) ? cart.batchId : null,
+    };
+  }
+  return result;
+}
+function sanitizeCart(value: unknown): CartState {
+  const v = isRecord(value) ? value : {};
+  const ownerId = isUuid(v.ownerId) ? v.ownerId : null;
+  let items = sanitizeCartItems(v.items);
+  const pendingMerge = ownerId
+    ? sanitizePendingCartMerge(v.pendingMerge, ownerId)
+    : null;
+  if (
+    (v.ownerId != null && !ownerId) ||
+    (v.pendingMerge != null && !pendingMerge)
+  )
+    items = [];
   return {
-    ownerId: value.ownerId,
+    ownerId,
     items,
+    guestItems: sanitizeCartItems(v.guestItems),
+    parkedCarts: sanitizeParkedCarts(v.parkedCarts),
+    pendingMerge,
+    batchId: items.length && isUuid(v.batchId) ? v.batchId : null,
+    guestBatchId: isUuid(v.guestBatchId) ? v.guestBatchId : null,
+    syncStatus: "idle",
+    syncError: null,
   };
 }
-
-export const cartTransform = createTransform<
-  PersistedCartState,
-  PersistedCartState
->(
-  // Redux → localStorage
-  (inboundState) => sanitizeCart(inboundState),
-
-  // localStorage → Redux
-  (outboundState) => sanitizeCart(outboundState),
-
-  {
-    whitelist: ["cart"],
-  },
+export const cartTransform = createTransform<CartState, CartState>(
+  sanitizeCart,
+  sanitizeCart,
+  { whitelist: ["cart"] },
 );

@@ -8,13 +8,8 @@ import { LocationButton } from "@/features/location/components/LocationButton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar-context";
 
-import { useAppSelector } from "@/app/hooks";
-import { selectCartQuantity } from "@/features/cart/cartSlice";
-
 const Header = () => {
   const { isMobile } = useSidebar();
-
-  const cartItemsCount = useAppSelector(selectCartQuantity);
 
   return (
     <header
@@ -62,7 +57,7 @@ const Header = () => {
 
           <ThemeToggle />
 
-          <Cart cartItemsCount={cartItemsCount} />
+          <Cart />
 
           {/* Vertical separator */}
           <div

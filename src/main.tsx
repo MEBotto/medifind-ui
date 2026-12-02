@@ -14,6 +14,8 @@ import NotificationStream from "@/features/notifications/NotificationStream";
 
 import SessionExpiry from "@/features/auth/SessionExpiry";
 
+import { CartSyncProvider } from "@/features/cart/CartSyncProvider";
+
 import { ThemeProvider } from "@/components/ui/theme-provider";
 
 import { PageLoader } from "@/components/common/PageLoader";
@@ -35,7 +37,9 @@ createRoot(document.getElementById("root")!).render(
           <NotificationStream />
 
           <BrowserRouter>
-            <App />
+            <CartSyncProvider>
+              <App />
+            </CartSyncProvider>
           </BrowserRouter>
         </PersistGate>
       </ThemeProvider>
