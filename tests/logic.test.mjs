@@ -41,12 +41,27 @@ test('cart merges listings, changes quantities and removes items', () => {
   assert.equal(cart.items.length, 0);
 });
 
-test('cart preserves same-user session and clears on account change or logout', () => {
-  const cart = reducer(initial(), addItem(item));
-  assert.equal(reducer(cart, session('u1')).items.length, 1);
-  assert.equal(reducer(cart, session('u2')).items.length, 0);
-  assert.equal(reducer(cart, clearSession()).ownerId, null);
-  assert.equal(reducer(cart, clearSession()).items.length, 0);
+test('customer carts are isolated by account and logout restores only guest items', () => {
+  const customer = id => setSession({ user: { id, username: id, email: id + '@example.com', role: 'CUSTOMER' }, token: 'test' });
+  const guest = reducer(undefined, addItem(item));
+  const active = reducer(guest, customer('u1'));
+  assert.equal(active.ownerId, 'u1');
+  assert.deepEqual(active.items, []);
+  assert.equal(active.guestItems.length, 1);
+
+  // A local pending transfer belongs to this account, not another customer.
+  const ownItem = { ...item, listingId: 'private-u1' };
+  const cart = { ...active, items: [ownItem] };
+  assert.deepEqual(reducer(cart, customer('u1')).items, [ownItem]);
+  const switched = reducer(cart, customer('u2'));
+  assert.equal(switched.ownerId, 'u2');
+  assert.deepEqual(switched.items, []);
+  assert.deepEqual(switched.parkedCarts.u1.items, [ownItem]);
+  assert.deepEqual(reducer(switched, customer('u1')).items, [ownItem]);
+  const loggedOut = reducer(cart, clearSession());
+  assert.equal(loggedOut.ownerId, null);
+  assert.deepEqual(loggedOut.items, guest.items);
+  assert.deepEqual(loggedOut.parkedCarts.u1.items, [ownItem]);
 });
 
 test('checkout groups pharmacies and excludes client prices from requests', () => {
@@ -89,7 +104,11 @@ const { returnPath } = await import('../src/features/auth/returnPath.ts');
 test('guest cart survives login and initial anonymous session restoration', () => {
   const guest = reducer(undefined, addItem(item));
   assert.equal(reducer(guest, clearSession()).items.length, 1);
-  assert.equal(reducer(guest, session('u1')).items.length, 1);
+  const login = setSession({ user: { id: 'u1', username: 'u1', email: 'u1@example.com', role: 'CUSTOMER' }, token: 'test' });
+  const loggedIn = reducer(guest, login);
+  assert.equal(loggedIn.ownerId, 'u1');
+  assert.equal(loggedIn.items.length, 0);
+  assert.equal(loggedIn.guestItems.length, 1);
 });
 test('return path only accepts dashboard destinations', () => {
   assert.equal(returnPath({ from: '/dashboard/checkout?x=1' }), '/dashboard/checkout?x=1');
