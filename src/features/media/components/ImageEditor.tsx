@@ -1,84 +1,284 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { IMAGE_PRESETS, type ImageCategory } from '../imagePresets';
-import { imageRect } from '../cropGeometry';
+import { Check, ImageIcon, LoaderCircle, Trash2 } from "lucide-react";
 
-export function ImageEditor({ category, onSave, disabled = false }: {
-  category: ImageCategory; onSave: (file: Blob) => Promise<void>; disabled?: boolean;
-}) {
-  const preset = IMAGE_PRESETS[category];
-  const inputId = useId();
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const revision = useRef(0);
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [panX, setPanX] = useState(0);
-  const [panY, setPanY] = useState(0);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+import { Button } from "@/components/ui/button";
 
-  useEffect(() => () => { revision.current++; }, []);
-  useEffect(() => {
-    const ctx = canvas.current?.getContext('2d');
-    if (!ctx || !image) return;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, preset.width, preset.height);
-    const rect = imageRect(image.naturalWidth, image.naturalHeight, preset.width, preset.height, preset.fit, zoom, panX, panY);
-    ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
-  }, [image, preset, zoom, panX, panY]);
+import type { ImageCategory } from "../imagePresets";
 
-  async function choose(file?: File) {
-    if (!file) return;
-    const current = ++revision.current;
-    setError(''); setImage(null);
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || !file.size || file.size > preset.maxBytes) {
-      setError('Elegí una imagen JPEG, PNG o WebP de hasta ' + preset.maxBytes / 1048576 + ' MB.'); return;
-    }
-    const url = URL.createObjectURL(file);
-    try {
-      const decoded = new Image();
-      decoded.src = url;
-      await decoded.decode();
-      if (current !== revision.current) return;
-      if (!decoded.naturalWidth || !decoded.naturalHeight || decoded.naturalWidth * decoded.naturalHeight > 24000000) throw new Error('Invalid dimensions');
-      setZoom(1); setPanX(0); setPanY(0); setImage(decoded);
-    } catch {
-      if (current === revision.current) setError('No se pudo abrir la imagen o supera los 24 megapíxeles.');
-    } finally { URL.revokeObjectURL(url); }
-  }
+import { useImageEditor } from "../hooks/useImageEditor";
 
-  async function save() {
-    const surface = canvas.current;
-    if (!surface || !image || disabled || busy) return;
-    setBusy(true); setError('');
-    try {
-      const blob = await new Promise<Blob | null>(resolve => surface.toBlob(resolve, 'image/webp', 0.9));
-      if (!blob || !['image/webp', 'image/png', 'image/jpeg'].includes(blob.type) || blob.size > preset.maxBytes) throw new Error('Invalid export');
-      await onSave(blob);
-      setImage(null);
-    } catch { setError('No se pudo guardar la imagen. Podés volver a intentarlo.'); }
-    finally { setBusy(false); }
-  }
+import { ImageFileInput } from "./ImageFileInput";
+import { ImageCropPreview } from "./ImageCropPreview";
+import { ImageCropControls } from "./ImageCropControls";
 
-  const blocked = busy || disabled;
-  return <div className="space-y-3">
-    <label htmlFor={inputId} className="block text-sm font-medium">Seleccionar imagen</label>
-    <input id={inputId} type="file" accept="image/jpeg,image/png,image/webp" disabled={blocked}
-      onChange={event => { void choose(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }}
-      className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2" />
-    <p className="text-xs text-muted-foreground">{preset.width} × {preset.height} px · Máximo {preset.maxBytes / 1048576} MB</p>
-    {image && <>
-      <canvas ref={canvas} width={preset.width} height={preset.height} aria-label="Previsualización de recorte"
-        className="mx-auto max-h-64 max-w-full rounded-lg border object-contain" />
-      <label className="block text-sm">Zoom <input aria-label="Zoom" className="w-full" type="range" min={1} max={3} step={0.05} value={zoom} disabled={blocked} onChange={e => setZoom(Number(e.target.value))} /></label>
-      <label className="block text-sm">Posición horizontal <input className="w-full" type="range" min={-1} max={1} step={0.05} value={panX} disabled={blocked} onChange={e => setPanX(Number(e.target.value))} /></label>
-      <label className="block text-sm">Posición vertical <input className="w-full" type="range" min={-1} max={1} step={0.05} value={panY} disabled={blocked} onChange={e => setPanY(Number(e.target.value))} /></label>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" disabled={blocked} onClick={() => void save()}>{busy ? 'Guardando…' : 'Guardar imagen'}</Button>
-        <Button type="button" variant="outline" disabled={blocked} onClick={() => { revision.current++; setImage(null); }}>Cancelar recorte</Button>
-        <Button type="button" variant="ghost" disabled={blocked} onClick={() => { setZoom(1); setPanX(0); setPanY(0); }}>Restablecer</Button>
+interface ImageEditorProps {
+  category: ImageCategory;
+
+  onSave: (file: Blob) => Promise<void>;
+  onCancel?: () => void;
+
+  disabled?: boolean;
+}
+
+export function ImageEditor({
+  category,
+  onSave,
+  onCancel,
+  disabled = false,
+}: ImageEditorProps) {
+  const editor = useImageEditor(category, onSave);
+
+  const blocked = disabled || editor.busy || editor.decoding;
+
+  const saving = disabled || editor.busy;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Scrollable content */}
+
+      <div
+        className="
+          catalog-scrollbar
+
+          min-h-0 flex-1
+          overflow-x-hidden overflow-y-auto
+          overscroll-contain
+
+          space-y-5 px-5 py-5 sm:px-6
+        "
+      >
+        {/* Image selection */}
+
+        {!editor.image && (
+          <ImageFileInput
+            onChoose={(file) => void editor.choose(file)}
+            disabled={blocked}
+            maxBytes={editor.preset.maxBytes}
+          />
+        )}
+
+        {/* Decoding state */}
+
+        {editor.decoding && (
+          <div
+            role="status"
+            className="
+              flex items-center justify-center
+              gap-2 rounded-xl bg-brand-soft
+              p-4 text-sm text-brand-text
+            "
+          >
+            <LoaderCircle className="size-4 animate-spin" />
+            Procesando imagen...
+          </div>
+        )}
+
+        {/* Selected image */}
+
+        {editor.image && (
+          <>
+            <div
+              className="
+                flex flex-wrap items-center
+                justify-between gap-3
+
+                rounded-xl border border-slate-200
+                bg-slate-50/70 p-3
+
+                dark:border-slate-800
+                dark:bg-slate-800/40
+              "
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div
+                  className="
+                    flex size-10 shrink-0
+                    items-center justify-center
+
+                    rounded-xl bg-brand-soft
+                    text-brand-text
+                  "
+                >
+                  <ImageIcon className="size-5" />
+                </div>
+
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-semibold">Imagen seleccionada</p>
+
+                  <p className="text-xs text-muted-foreground">
+                    {editor.image.naturalWidth} × {editor.image.naturalHeight}{" "}
+                    px
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={blocked}
+                onClick={editor.clearImage}
+                className="
+                  cursor-pointer gap-2
+                  rounded-lg border-red-200
+                  bg-white text-red-600
+
+                  hover:border-red-300
+                  hover:bg-red-50
+                  hover:text-red-700
+
+                  dark:border-red-900/60
+                  dark:bg-red-950/20
+                  dark:text-red-400
+                  dark:hover:bg-red-950/40
+                "
+              >
+                <Trash2 className="size-4" />
+                Quitar imagen
+              </Button>
+            </div>
+
+            {/* Editing workspace */}
+
+            <div
+              className="
+                grid min-w-0 items-start gap-5
+
+                md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]
+              "
+            >
+              {/* Crop area */}
+
+              <div className="min-w-0">
+                <ImageCropPreview
+                  image={editor.image}
+                  preset={editor.preset}
+                  transform={editor.transform}
+                  disabled={blocked}
+                  onPan={editor.pan}
+                  onZoom={editor.zoom}
+                />
+              </div>
+
+              {/* Editing controls */}
+
+              <div
+                className="
+                  min-w-0 space-y-4
+
+                  rounded-2xl border border-slate-200
+                  bg-slate-50/60 p-4
+
+                  dark:border-slate-800
+                  dark:bg-slate-800/30
+                "
+              >
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold">Ajustes de imagen</h3>
+
+                  <p className="text-xs text-muted-foreground">
+                    Personalizá el encuadre y la orientación.
+                  </p>
+                </div>
+
+                <ImageCropControls
+                  transform={editor.transform}
+                  disabled={blocked}
+                  onPan={editor.pan}
+                  onZoom={editor.zoom}
+                  onRotate={editor.rotate}
+                  onReset={editor.reset}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Error */}
+
+        {editor.error && (
+          <div
+            role="alert"
+            className="
+              rounded-xl border border-red-200
+              bg-red-50 p-3
+
+              text-sm text-red-700
+
+              dark:border-red-900/50
+              dark:bg-red-950/30
+              dark:text-red-400
+            "
+          >
+            {editor.error}
+          </div>
+        )}
       </div>
-    </>}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-  </div>;
+
+      {/* Fixed footer */}
+
+      <footer
+        className="
+          flex shrink-0 flex-wrap
+          items-center justify-between gap-3
+
+          border-t border-slate-100
+          bg-white px-5 py-4 sm:px-6
+
+          dark:border-slate-800
+          dark:bg-slate-900
+        "
+      >
+        <div className="text-xs text-muted-foreground">
+          <p className="font-medium">Resolución final</p>
+
+          <p>
+            {editor.preset.width} × {editor.preset.height} px
+          </p>
+        </div>
+
+        <div className="flex flex-wrap justify-end gap-2">
+          {onCancel && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={blocked}
+              onClick={onCancel}
+              className="
+                h-10 cursor-pointer
+                rounded-xl px-4
+              "
+            >
+              Cancelar
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            disabled={blocked || !editor.image}
+            onClick={() => void editor.save()}
+            className="
+              h-10 cursor-pointer gap-2
+
+              rounded-xl bg-brand px-5
+              text-brand-foreground shadow-sm
+
+              hover:bg-brand-hover
+
+              transition-all duration-200
+              active:scale-[0.98]
+              motion-reduce:transition-none
+            "
+          >
+            {saving ? (
+              <LoaderCircle className="size-4 animate-spin" />
+            ) : (
+              <Check className="size-4" />
+            )}
+
+            {saving ? "Guardando..." : "Guardar imagen"}
+          </Button>
+        </div>
+      </footer>
+    </div>
+  );
 }

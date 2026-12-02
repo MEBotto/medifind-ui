@@ -26,11 +26,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 
-const roleLabels: Record<string, string> = {
-  ADMIN: "Administrador",
-  PHARMACIST: "Farmacéutico",
-  CUSTOMER: "Cliente",
-};
+import { getRoleLabel } from "@/features/users/utils/getRoleLabel";
 
 const menuItemStyles = `
   cursor-pointer rounded-lg px-3 py-2.5
@@ -82,11 +78,17 @@ const UserMenu = () => {
 
   const initials = user.username.trim().slice(0, 2).toUpperCase() || "U";
 
-  const roleLabel = roleLabels[user.role ?? ""] ?? "Usuario";
+  const roleLabel = getRoleLabel(user.role);
 
   const userAvatar = (
     <Avatar className="size-10 border border-sky-200 dark:border-sky-800">
-      {avatarSrc && <AvatarImage key={avatarSrc} src={avatarSrc} alt={"Avatar de " + user.username} />}
+      {avatarSrc && (
+        <AvatarImage
+          key={avatarSrc}
+          src={avatarSrc}
+          alt={"Avatar de " + user.username}
+        />
+      )}
       <AvatarFallback
         className="
           bg-sky-100 text-[#1679ae]
