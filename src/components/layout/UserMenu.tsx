@@ -74,7 +74,7 @@ const UserMenu = () => {
     );
   }
 
-  const { user } = session;
+  const user = profile ?? session.user;
 
   const initials = user.username.trim().slice(0, 2).toUpperCase() || "U";
 

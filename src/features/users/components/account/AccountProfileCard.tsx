@@ -17,6 +17,10 @@ export function AccountProfileCard({
   profile,
   owner,
 }: AccountProfileCardProps) {
+  const fullName = [profile.firstName, profile.lastName]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <Card
       className="
@@ -88,16 +92,13 @@ export function AccountProfileCard({
         </div>
 
         <div className="mt-5 min-w-0 space-y-2 text-center">
-          <h2
-            className="
-              wrap-break-word text-xl font-semibold
-              tracking-tight text-slate-900
-
-              dark:text-slate-100
-            "
-          >
-            {profile.username}
+          <h2 className="wrap-break-word text-xl font-semibold">
+            {fullName || profile.username}
           </h2>
+
+          {fullName && (
+            <p className="text-sm text-muted-foreground">@{profile.username}</p>
+          )}
 
           <div
             className="

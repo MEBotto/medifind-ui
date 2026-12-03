@@ -6,6 +6,7 @@ import { AccountInformationCard } from "@/features/users/components/account/Acco
 import { AccountPrivacyNotice } from "@/features/users/components/account/AccountPrivacyNotice";
 import { AccountSkeleton } from "@/features/users/components/account/AccountSkeleton";
 import { AccountError } from "@/features/users/components/account/AccountError";
+import { AccountSecurityCard } from "@/features/users/components/account/AccountSecurityCard";
 
 export default function AccountPage() {
   const {
@@ -75,11 +76,13 @@ export default function AccountPage() {
             {/* Account settings */}
 
             <div className="w-full min-w-0 flex-1 space-y-6">
-              <AccountInformationCard profile={profile} />
+              {/* Personal information */}
 
-              {/* Medical coverage */}
+              <AccountInformationCard profile={profile} owner={owner} />
 
               {/* Account security */}
+
+              <AccountSecurityCard owner={owner} />
 
               {/* Account preferences */}
 
