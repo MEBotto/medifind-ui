@@ -8,7 +8,9 @@ interface Props {
   onSearch: (value: string) => void;
   filtersOpen: boolean;
   hasStatus: boolean;
+  filterCount?: number;
   onToggleFilters: () => void;
+  placeholder?: string;
 }
 
 export function OrdersSearchBar({
@@ -17,7 +19,9 @@ export function OrdersSearchBar({
   onSearch,
   filtersOpen,
   hasStatus,
+  filterCount = hasStatus ? 1 : 0,
   onToggleFilters,
+  placeholder = "Buscar por número de pedido o farmacia...",
 }: Props) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -27,7 +31,7 @@ export function OrdersSearchBar({
           type="search"
           aria-label="Buscar pedidos"
           maxLength={120}
-          placeholder="Buscar por número de pedido o farmacia..."
+          placeholder={placeholder}
           value={search}
           onChange={(event) => onSearch(event.target.value)}
           className="h-12 rounded-xl border-slate-200 bg-slate-50 pr-12 pl-12 text-sm focus-visible:border-brand focus-visible:ring-brand/20 dark:border-slate-700 dark:bg-slate-800 [&::-webkit-search-cancel-button]:hidden"
@@ -60,9 +64,16 @@ export function OrdersSearchBar({
         <SlidersHorizontal className="size-4" />
         <span className="hidden sm:inline">Filtros</span>
         <span className="sr-only sm:hidden">Filtros</span>
-        {hasStatus && (
-          <span className="flex size-5 items-center justify-center rounded-full bg-brand text-xs text-brand-foreground">
-            1
+        {filterCount > 0 && (
+          <span
+            className="
+              flex size-5 items-center
+              justify-center rounded-full
+
+              bg-brand text-xs text-brand-foreground
+            "
+          >
+            {filterCount}
           </span>
         )}
       </Button>

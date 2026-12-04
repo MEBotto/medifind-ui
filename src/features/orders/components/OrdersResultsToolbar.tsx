@@ -11,6 +11,12 @@ interface Props {
   status: OrderStatusFilter;
   sort: OrderSort;
   fetching: boolean;
+  additionalFilters?: {
+    key: string;
+    label: string;
+    clear: () => void;
+  }[];
+  filterCount?: number;
   onSort: (value: OrderSort) => void;
   onRefresh: () => void;
   onClearSearch: () => void;
@@ -29,13 +35,16 @@ export function OrdersResultsToolbar({
   status,
   sort,
   fetching,
+  additionalFilters = [],
   onSort,
   onRefresh,
   onClearSearch,
   onClearStatus,
   onReset,
 }: Props) {
-  const filtered = Boolean(search.trim() || status !== "all");
+  const filtered = Boolean(
+    search.trim() || status !== "all" || additionalFilters.length > 0,
+  );
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -90,8 +99,15 @@ export function OrdersResultsToolbar({
         >
           {[
             ...(search.trim()
-              ? [{ label: search.trim(), clear: onClearSearch, key: "search" }]
+              ? [
+                  {
+                    label: search.trim(),
+                    clear: onClearSearch,
+                    key: "search",
+                  },
+                ]
               : []),
+
             ...(status !== "all"
               ? [
                   {
@@ -101,6 +117,8 @@ export function OrdersResultsToolbar({
                   },
                 ]
               : []),
+
+            ...additionalFilters,
           ].map((item) => (
             <span
               key={item.key}

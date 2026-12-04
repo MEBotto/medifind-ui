@@ -7,19 +7,27 @@ import {
   XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Order } from "../orderTypes";
+import type { Order, OrderState } from "../orderTypes";
 import {
   formatOrderDate,
   orderDescriptions,
   orderLabels,
 } from "../orderPresentation";
+
 const steps = [
   { state: "pending", icon: Clock3 },
   { state: "preparing", icon: Package },
   { state: "ready", icon: ShoppingBag },
   { state: "delivered", icon: CheckCircle2 },
 ] as const;
-export function OrderTimeline({ order }: { order: Order }) {
+
+export function OrderTimeline({
+  order,
+  descriptions = orderDescriptions,
+}: {
+  order: Order;
+  descriptions?: Record<OrderState, string>;
+}) {
   if (order.state === "cancelled")
     return (
       <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
@@ -81,7 +89,7 @@ export function OrderTimeline({ order }: { order: Order }) {
         ))}
       </ol>
       <p className="rounded-lg bg-white/70 p-3 text-sm text-slate-700 dark:bg-slate-900/60 dark:text-slate-200">
-        {orderDescriptions[order.state]}
+        {descriptions[order.state]}
       </p>
     </div>
   );

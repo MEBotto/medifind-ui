@@ -20,12 +20,14 @@ import {
   Store,
   Pill,
   ShoppingBag,
-  FileText,
   LogOut,
   LogIn,
   ShoppingCart,
   Box,
   LoaderCircle,
+  ClipboardList,
+  ChartNoAxesCombined,
+  Hospital,
 } from "lucide-react";
 
 import { useAppSelector } from "@/app/hooks";
@@ -58,23 +60,33 @@ const sidebarItems = [
   },
   {
     icon: ShoppingBag,
-    label: "Mis Pedidos",
+    label: "Mis pedidos",
     href: "/dashboard/orders",
   },
   {
-    icon: User,
-    label: "Cuenta",
-    href: "/dashboard/account",
+    icon: ClipboardList,
+    label: "Gestión de pedidos",
+    href: "/dashboard/pharmacy-orders",
   },
   {
     icon: Box,
-    label: "Mis Productos",
+    label: "Mis productos",
     href: "/dashboard/my_products",
   },
   {
-    icon: FileText,
-    label: "Informe",
+    icon: ChartNoAxesCombined,
+    label: "Informes",
     href: "/dashboard/reports",
+  },
+  {
+    icon: Hospital,
+    label: "Mi farmacia",
+    href: "/dashboard/my-pharmacy",
+  },
+  {
+    icon: User,
+    label: "Mi cuenta",
+    href: "/dashboard/account",
   },
 ];
 
@@ -142,15 +154,29 @@ const AppSidebar = () => {
   };
 
   const visibleItems = sidebarItems.filter((item) => {
-    if (item.href.endsWith("/my_products") || item.href.endsWith("/reports")) {
-      return staff;
-    }
+    const role = session?.user.role;
 
-    if (item.href.endsWith("/account") || item.href.endsWith("/orders")) {
-      return !!session;
-    }
+    switch (item.href) {
+      case "/dashboard/cart":
+        return !session || role === "CUSTOMER";
 
-    return true;
+      case "/dashboard/orders":
+        return role === "CUSTOMER";
+
+      case "/dashboard/pharmacy-orders":
+      case "/dashboard/my-pharmacy":
+        return role === "PHARMACIST";
+
+      case "/dashboard/my_products":
+      case "/dashboard/reports":
+        return staff;
+
+      case "/dashboard/account":
+        return Boolean(session);
+
+      default:
+        return true;
+    }
   });
 
   return (

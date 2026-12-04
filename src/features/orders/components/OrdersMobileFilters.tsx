@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, type RefObject, type ReactNode } from "react";
 
 import { SlidersHorizontal, X, LoaderCircle } from "lucide-react";
 
@@ -30,6 +30,8 @@ interface Props {
   hasFilters: boolean;
 
   onReset: () => void;
+
+  children?: ReactNode;
 }
 
 export function OrdersMobileFilters({
@@ -46,6 +48,8 @@ export function OrdersMobileFilters({
 
   hasFilters,
   onReset,
+
+  children,
 }: Props) {
   // Lock background scrolling.
 
@@ -193,13 +197,17 @@ export function OrdersMobileFilters({
           "
         >
           {open && (
-            <OrdersFilters
-              status={status}
-              stateCounts={stateCounts}
-              onStatus={onStatus}
-              isFetching={isFetching}
-              showHeader={false}
-            />
+            <>
+              <OrdersFilters
+                status={status}
+                stateCounts={stateCounts}
+                onStatus={onStatus}
+                isFetching={isFetching}
+                showHeader={false}
+              />
+
+              {children}
+            </>
           )}
         </div>
 

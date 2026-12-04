@@ -8,8 +8,14 @@ import { LocationButton } from "@/features/location/components/LocationButton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar-context";
 
+import { useAppSelector } from "@/app/hooks";
+
 const Header = () => {
   const { isMobile } = useSidebar();
+
+  const session = useAppSelector((state) => state.auth.session);
+
+  const showCart = !session || session.user.role === "CUSTOMER";
 
   return (
     <header
@@ -57,7 +63,7 @@ const Header = () => {
 
           <ThemeToggle />
 
-          <Cart />
+          {showCart && <Cart />}
 
           {/* Vertical separator */}
           <div

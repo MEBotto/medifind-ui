@@ -68,6 +68,12 @@ const Reports = lazy(() => import("@/pages/dashboard/ReportsPage"));
 
 const MyProducts = lazy(() => import("@/pages/dashboard/MyProductsPage"));
 
+const PharmacyOrders = lazy(
+  () => import("@/pages/dashboard/PharmacyOrdersPage"),
+);
+
+const MyPharmacy = lazy(() => import("@/pages/dashboard/MyPharmacyPage"));
+
 // Application
 
 function App() {
@@ -142,10 +148,16 @@ function App() {
 
                 {/* Staff routes */}
 
+                {/* Staff routes */}
+
                 <Route element={<RequireSession staff />}>
-                  <Route path="reports" element={<Reports />} />
+                  <Route path="pharmacy-orders" element={<PharmacyOrders />} />
 
                   <Route path="my_products" element={<MyProducts />} />
+
+                  <Route path="reports" element={<Reports />} />
+
+                  <Route path="my-pharmacy" element={<MyPharmacy />} />
                 </Route>
               </Route>
 
