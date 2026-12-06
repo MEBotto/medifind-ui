@@ -3,7 +3,11 @@ import type { InventoryOwner } from "@/features/inventory/inventoryApi";
 import type { NamedReference } from "./catalogApi";
 
 export type RequestStatus = "PENDING" | "APPROVED" | "REJECTED";
-export type CatalogRequestType = "PRODUCT" | "LABORATORY" | "CATEGORY";
+export type CatalogRequestType =
+  | "PRODUCT"
+  | "LABORATORY"
+  | "CATEGORY"
+  | "PRODUCT_IMAGES";
 export type ProductPayload = {
   name: string;
   description?: string;
@@ -16,8 +20,13 @@ export type ProductPayload = {
   parentRequestId?: string;
 };
 export type CatalogRequestInput =
-  | { type: "PRODUCT"; payload: ProductPayload }
-  | { type: "LABORATORY" | "CATEGORY"; payload: { name: string } };
+  | { type: "PRODUCT"; payload: ProductPayload; imageIds?: string[] }
+  | { type: "LABORATORY" | "CATEGORY"; payload: { name: string } }
+  | {
+      type: "PRODUCT_IMAGES";
+      payload: { name: string; productId: string };
+      imageIds: string[];
+    };
 export type ReviewedCatalogPayload = {
   name: string;
   description?: string | null;
@@ -28,7 +37,11 @@ export type ReviewedCatalogPayload = {
   laboratoryId?: string | null;
   categoryId?: string | null;
 };
-export type CatalogRequest = CatalogRequestInput & {
+export type CatalogRequest = (
+  | { type: "PRODUCT"; payload: ProductPayload }
+  | { type: "LABORATORY" | "CATEGORY"; payload: { name: string } }
+  | { type: "PRODUCT_IMAGES"; payload: { name: string; productId: string } }
+) & {
   id: string;
   status: RequestStatus;
   createdAt: string;
@@ -156,6 +169,30 @@ export const catalogRequestsApi = baseApi
         ],
         keepUnusedDataFor: 60,
       }),
+      stageCatalogImage: builder.mutation<
+        { id: string },
+        { owner: InventoryOwner; file: Blob }
+      >({
+        query: ({ owner, file }) => ({
+          url: "/catalog-requests/images/stage",
+          method: "POST",
+          body: file,
+          headers: { "Content-Type": file.type },
+          sessionOwner: sessionOwner(owner),
+        }),
+      }),
+      getRequestImages: builder.query<
+        { id: string; position: number; imageUrl: string }[],
+        { owner: InventoryOwner; id: string }
+      >({
+        query: ({ owner, id }) => ({
+          url: `/catalog-requests/${encodeURIComponent(id)}/images`,
+          cache: "no-store",
+          sessionOwner: sessionOwner(owner),
+        }),
+        providesTags: ["CatalogRequests"],
+        keepUnusedDataFor: 0,
+      }),
       submitMyCatalogRequest: builder.mutation<
         CatalogRequest,
         { owner: InventoryOwner; body: CatalogRequestInput }
@@ -177,4 +214,6 @@ export const {
   useReviewCatalogRequestMutation,
   useGetMyCatalogRequestsPageQuery,
   useSubmitMyCatalogRequestMutation,
+  useStageCatalogImageMutation,
+  useGetRequestImagesQuery,
 } = catalogRequestsApi;

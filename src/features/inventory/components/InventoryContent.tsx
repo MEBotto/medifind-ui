@@ -2,9 +2,11 @@ import { useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
+  Boxes,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ImagePlus,
   Package,
   PackagePlus,
   PackageX,
@@ -37,6 +39,8 @@ import {
   type InventoryStatus,
   type InventorySummary,
 } from "../inventoryApi";
+import { ProductImageProposalDialog } from "@/features/catalog/components/ProductImageProposalDialog";
+import { StockChangeDialog } from "./StockChangeDialog";
 import { InventoryEditDialog } from "./InventoryEditDialog";
 
 const STATUS_OPTIONS: readonly { value: InventoryStatus; label: string }[] = [
@@ -275,11 +279,15 @@ function InventoryTable({
   threshold,
   fetching,
   onEdit,
+  onStock,
+  onImages,
 }: {
   listings: InventoryListing[];
   threshold: number;
   fetching: boolean;
   onEdit: (listing: InventoryListing) => void;
+  onStock: (listing: InventoryListing) => void;
+  onImages: (listing: InventoryListing) => void;
 }) {
   return (
     <>
@@ -324,7 +332,7 @@ function InventoryTable({
                 <td className="px-4 py-4">
                   <StockBadge
                     quantity={listing.quantity}
-                    threshold={threshold}
+                    threshold={listing.lowStockThreshold ?? threshold}
                   />
                 </td>
                 <td className="whitespace-nowrap px-4 py-4 font-medium">
@@ -337,11 +345,33 @@ function InventoryTable({
                   {formatOrderDate(listing.updatedAt)}
                 </td>
                 <td className="px-5 py-4 text-right">
-                  <EditButton
-                    listing={listing}
-                    disabled={fetching}
-                    onEdit={onEdit}
-                  />
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={fetching}
+                      onClick={() => onStock(listing)}
+                      className={cn(BTN, "gap-2")}
+                    >
+                      <Boxes className="size-4" /> Stock
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={fetching}
+                      onClick={() => onImages(listing)}
+                      className={cn(BTN, "gap-2")}
+                    >
+                      <ImagePlus className="size-4" /> Imágenes
+                    </Button>
+                    <EditButton
+                      listing={listing}
+                      disabled={fetching}
+                      onEdit={onEdit}
+                    />
+                  </div>
                 </td>
               </tr>
             ))}
@@ -360,7 +390,10 @@ function InventoryTable({
                 <p className="mb-1 text-xs text-muted-foreground">
                   Stock disponible
                 </p>
-                <StockBadge quantity={listing.quantity} threshold={threshold} />
+                <StockBadge
+                  quantity={listing.quantity}
+                  threshold={listing.lowStockThreshold ?? threshold}
+                />
               </div>
               <div>
                 <p className="mb-1 text-xs text-muted-foreground">
@@ -373,11 +406,33 @@ function InventoryTable({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <PublicationBadge active={listing.active} />
-              <EditButton
-                listing={listing}
-                disabled={fetching}
-                onEdit={onEdit}
-              />
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={fetching}
+                  onClick={() => onStock(listing)}
+                  className={cn(BTN, "gap-2")}
+                >
+                  <Boxes className="size-4" /> Stock
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={fetching}
+                  onClick={() => onImages(listing)}
+                  className={cn(BTN, "gap-2")}
+                >
+                  <ImagePlus className="size-4" /> Imágenes
+                </Button>
+                <EditButton
+                  listing={listing}
+                  disabled={fetching}
+                  onEdit={onEdit}
+                />
+              </div>
             </div>
             <p className="text-xs text-muted-foreground">
               Actualizado: {formatOrderDate(listing.updatedAt)}
@@ -499,7 +554,11 @@ function InventoryPagination({
   );
 }
 
-type Editor = { kind: "add" } | { kind: "edit"; listing: InventoryListing };
+type Editor =
+  | { kind: "add" }
+  | { kind: "edit"; listing: InventoryListing }
+  | { kind: "stock"; listing: InventoryListing }
+  | { kind: "images"; listing: InventoryListing };
 
 export function InventoryContent({
   owner,
@@ -756,6 +815,8 @@ export function InventoryContent({
               threshold={data.lowStockThreshold}
               fetching={fetching}
               onEdit={(listing) => setEditor({ kind: "edit", listing })}
+              onStock={(listing) => setEditor({ kind: "stock", listing })}
+              onImages={(listing) => setEditor({ kind: "images", listing })}
             />
             <InventoryPagination
               page={page}
@@ -772,8 +833,8 @@ export function InventoryContent({
         )}
         {data && (
           <p className="px-4 text-xs leading-relaxed text-muted-foreground sm:px-5">
-            Stock bajo: de 1 a {data.lowStockThreshold} unidades. El resumen
-            incluye todas las publicaciones de tu farmacia, incluso las
+            Stock bajo: de 1 al mínimo configurado en cada publicación. El
+            resumen incluye todas las publicaciones de tu farmacia, incluso las
             inactivas. Los precios son estimados.
           </p>
         )}
@@ -784,27 +845,50 @@ export function InventoryContent({
           if (!open) closeEditor();
         }}
       >
-        {editor && (
-          <InventoryEditDialog
-            key={editor.kind === "edit" ? editor.listing.id : "add"}
+        {editor?.kind === "images" ? (
+          <ProductImageProposalDialog
+            key={editor.listing.id}
             owner={owner}
-            listing={editor.kind === "edit" ? editor.listing : undefined}
+            listing={editor.listing}
             onClose={closeEditor}
-            onRequestProduct={
-              onRequestProduct
-                ? () => {
-                    if (!busy.current) {
-                      closeEditor();
-                      onRequestProduct();
-                    }
-                  }
-                : undefined
-            }
+            onBusyChange={(value) => {
+              busy.current = value;
+            }}
+          />
+        ) : editor?.kind === "stock" ? (
+          <StockChangeDialog
+            key={editor.listing.id}
+            owner={owner}
+            listing={editor.listing}
+            onClose={closeEditor}
             onSaved={refresh}
             onBusyChange={(value) => {
               busy.current = value;
             }}
           />
+        ) : (
+          editor && (
+            <InventoryEditDialog
+              key={editor.kind === "edit" ? editor.listing.id : "add"}
+              owner={owner}
+              listing={editor.kind === "edit" ? editor.listing : undefined}
+              onClose={closeEditor}
+              onRequestProduct={
+                onRequestProduct
+                  ? () => {
+                      if (!busy.current) {
+                        closeEditor();
+                        onRequestProduct();
+                      }
+                    }
+                  : undefined
+              }
+              onSaved={refresh}
+              onBusyChange={(value) => {
+                busy.current = value;
+              }}
+            />
+          )
         )}
       </Dialog>
     </div>

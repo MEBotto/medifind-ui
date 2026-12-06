@@ -6,6 +6,7 @@ import {
   ClipboardList,
   ClipboardPlus,
   Clock3,
+  ImagePlus,
   FlaskConical,
   Package,
   RefreshCw,
@@ -31,6 +32,7 @@ import {
 } from "../catalogRequestsApi";
 import { CatalogRequestDialog } from "./CatalogRequestDialog";
 import { requestTypeLabels } from "../catalogRequest.constants";
+import { RequestImageGallery } from "./RequestImageGallery";
 import { CatalogReviewDetails } from "./CatalogReviewDetails";
 
 const surface =
@@ -70,6 +72,7 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
 const typeOptions: { value: TypeFilter; label: string }[] = [
   { value: "all", label: "Todos" },
   { value: "PRODUCT", label: "Productos" },
+  { value: "PRODUCT_IMAGES", label: "Imágenes" },
   { value: "LABORATORY", label: "Laboratorios" },
   { value: "CATEGORY", label: "Categorías" },
 ];
@@ -171,16 +174,28 @@ function RequestDetails({ request }: { request: CatalogRequest }) {
   );
 }
 
-function RequestRow({ request }: { request: CatalogRequest }) {
+function RequestRow({
+  request,
+  owner,
+}: {
+  request: CatalogRequest;
+  owner: InventoryOwner;
+}) {
+  const [expanded, setExpanded] = useState(false);
   const Icon =
-    request.type === "PRODUCT"
-      ? Package
-      : request.type === "LABORATORY"
-        ? FlaskConical
-        : Shapes;
+    request.type === "PRODUCT_IMAGES"
+      ? ImagePlus
+      : request.type === "PRODUCT"
+        ? Package
+        : request.type === "LABORATORY"
+          ? FlaskConical
+          : Shapes;
   const state = states[request.status];
   return (
-    <details className="group min-w-0 border-b border-border/60 last:border-b-0">
+    <details
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+      className="group min-w-0 border-b border-border/60 last:border-b-0"
+    >
       <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center gap-3 p-4 hover:bg-slate-50 sm:flex-nowrap sm:px-5 dark:hover:bg-slate-800/50 [&::-webkit-details-marker]:hidden">
         <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
           <Icon className="size-5" />
@@ -208,7 +223,18 @@ function RequestRow({ request }: { request: CatalogRequest }) {
           aria-hidden="true"
         />
       </summary>
-      <RequestDetails request={request} />
+      {expanded && (
+        <>
+          <RequestDetails request={request} />
+          {request.status === "PENDING" &&
+            (request.type === "PRODUCT" ||
+              request.type === "PRODUCT_IMAGES") && (
+              <div className="px-4 pb-4 sm:px-5">
+                <RequestImageGallery owner={owner} id={request.id} />
+              </div>
+            )}
+        </>
+      )}
     </details>
   );
 }
@@ -466,7 +492,7 @@ export function CatalogRequestsContent({
           <>
             <div className={cn(surface, "overflow-hidden")}>
               {data.requests.map((request) => (
-                <RequestRow key={request.id} request={request} />
+                <RequestRow key={request.id} request={request} owner={owner} />
               ))}
             </div>
             <div

@@ -85,6 +85,13 @@ export function InventoryEditDialog({
     listing?.product ?? null,
   );
   const [quantity, setQuantity] = useState(String(listing?.quantity ?? 0));
+  const [threshold, setThreshold] = useState(
+    String(listing?.lowStockThreshold ?? 5),
+  );
+  const thresholdId = useId();
+  const validThreshold =
+    /^\d+$/.test(threshold) && Number(threshold) <= MAX_QUANTITY;
+  const [attempted, setAttempted] = useState(false);
   const [price, setPrice] = useState(listing?.price ?? "");
   const [unknownPrice, setUnknownPrice] = useState(listing?.price == null);
   const [active, setActive] = useState(listing?.active ?? false);
@@ -106,7 +113,8 @@ export function InventoryEditDialog({
     numericQuantity <= MAX_QUANTITY;
   const normalizedPrice = unknownPrice ? null : normalizePrice(price);
   const validPrice = unknownPrice || normalizedPrice !== null;
-  const validForm = Boolean(product) && validQuantity && validPrice;
+  const validForm =
+    Boolean(product) && validQuantity && validPrice && validThreshold;
   const HeaderIcon = editing ? Pencil : PackagePlus;
   const disabled = busy || requiresRefresh;
 
@@ -121,6 +129,7 @@ export function InventoryEditDialog({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAttempted(true);
     if (
       pending.current ||
       requiresRefresh ||
@@ -140,10 +149,8 @@ export function InventoryEditDialog({
         // Only send stock when the user actually changed it.
         const body: InventoryUpdate = {};
         if (normalizedPrice !== listing.price) body.price = normalizedPrice;
-        if (numericQuantity !== listing.quantity) {
-          body.quantity = numericQuantity;
-          body.expectedQuantity = listing.quantity;
-        }
+        if (Number(threshold) !== listing.lowStockThreshold)
+          body.lowStockThreshold = Number(threshold);
         if (active !== listing.active) body.active = active;
         if (Object.keys(body).length === 0) {
           shouldClose = true;
@@ -158,6 +165,7 @@ export function InventoryEditDialog({
             quantity: numericQuantity,
             price: normalizedPrice,
             active,
+            lowStockThreshold: Number(threshold),
           },
         }).unwrap();
       }
@@ -307,10 +315,10 @@ export function InventoryEditDialog({
                   inputMode="numeric"
                   value={quantity}
                   maxLength={10}
-                  disabled={disabled}
+                  disabled={disabled || editing}
                   aria-invalid={!validQuantity}
                   onChange={(event) => setQuantity(event.target.value)}
-                  className="h-11 rounded-xl"
+                  className="h-11 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 aria-invalid:border-red-500"
                 />
                 {!validQuantity && (
                   <p className="text-xs text-destructive">
@@ -318,7 +326,9 @@ export function InventoryEditDialog({
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Unidades disponibles para nuevas reservas.
+                  {editing
+                    ? "Para cambiar la cantidad, utilizá Gestionar stock."
+                    : "Unidades disponibles para nuevas reservas."}
                 </p>
               </div>
               <div className="min-w-0 space-y-2">
@@ -330,11 +340,11 @@ export function InventoryEditDialog({
                   inputMode="decimal"
                   value={price}
                   maxLength={13}
-                  placeholder="0,00"
+                  placeholder="Ej. 8500,00..."
                   disabled={disabled || unknownPrice}
                   aria-invalid={!validPrice}
                   onChange={(event) => setPrice(event.target.value)}
-                  className="h-11 rounded-xl"
+                  className="h-11 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 aria-invalid:border-red-500"
                 />
                 {!validPrice && (
                   <p className="text-xs text-destructive">
@@ -346,6 +356,30 @@ export function InventoryEditDialog({
                   El importe definitivo se confirma en la farmacia.
                 </p>
               </div>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor={thresholdId} className="text-sm font-medium">
+                Stock mínimo para alertas
+              </label>
+              <Input
+                id={thresholdId}
+                inputMode="numeric"
+                value={threshold}
+                maxLength={10}
+                disabled={disabled}
+                aria-invalid={!validThreshold}
+                onChange={(e) => setThreshold(e.target.value)}
+                className="h-11 rounded-xl aria-invalid:border-red-500"
+              />
+              {!validThreshold && (
+                <p className="text-xs text-destructive">
+                  Ingresá un número entero entre 0 y {MAX_QUANTITY}.
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Recibirás una alerta al llegar a este límite. Con 0 solo se
+                avisa cuando se agota.
+              </p>
             </div>
             <label
               htmlFor={unknownId}
@@ -410,11 +444,17 @@ export function InventoryEditDialog({
             <div className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-xs leading-relaxed text-sky-800 dark:bg-sky-950/30 dark:text-sky-200">
               <Info className="mt-0.5 size-4 shrink-0" />
               <span>
-                Los datos e imágenes pertenecen al catálogo general. Solo podés
-                modificar precio, stock y visibilidad.
+                Los datos e imágenes pertenecen al catálogo general. Podés
+                modificar precio, visibilidad y alertas; el stock se administra
+                mediante movimientos.
               </span>
             </div>
           </div>
+          {attempted && !validForm && (
+            <p role="alert" className="text-sm text-destructive">
+              Revisá los campos indicados y seleccioná un producto.
+            </p>
+          )}
           {error && (
             <div
               role="alert"
@@ -440,7 +480,7 @@ export function InventoryEditDialog({
           </Button>
           <Button
             type="submit"
-            disabled={!validForm || disabled}
+            disabled={disabled}
             className="cursor-pointer gap-2 rounded-xl bg-brand text-brand-foreground hover:bg-brand-hover disabled:cursor-not-allowed"
           >
             {busy ? (

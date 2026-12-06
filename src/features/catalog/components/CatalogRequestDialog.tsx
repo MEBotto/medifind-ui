@@ -25,6 +25,8 @@ import {
   type CatalogRequestType,
   type ProductPayload,
 } from "../catalogRequestsApi";
+import { ProductImageDraftGallery } from "@/features/media/components/ProductImageDraftGallery";
+import { useStageCatalogImageMutation } from "../catalogRequestsApi";
 import { CatalogReferenceSelect } from "./CatalogReferenceSelect";
 import {
   catalogUnitOptions,
@@ -76,7 +78,11 @@ export function CatalogRequestDialog({
   onSaved: () => Promise<void>;
 }) {
   const id = useId();
-  const [type, setType] = useState(initialType);
+  const [type, setType] = useState(
+    initialType === "PRODUCT_IMAGES" ? "PRODUCT" : initialType,
+  );
+  const [files, setFiles] = useState<Blob[]>([]);
+  const [stageImage] = useStageCatalogImageMutation();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [barcode, setBarcode] = useState("");
@@ -153,8 +159,9 @@ export function CatalogRequestDialog({
       auth.session?.user.role === "PHARMACIST"
     );
   }
-  function changeType(value: CatalogRequestType) {
+  function changeType(value: Exclude<CatalogRequestType, "PRODUCT_IMAGES">) {
     setType(value);
+    setFiles([]);
     setName("");
     setDescription("");
     setBarcode("");
@@ -194,7 +201,18 @@ export function CatalogRequestDialog({
     setBusy(true);
     setError("");
     let close = false;
+    let submitting = false;
     try {
+      if (body.type === "PRODUCT" && files.length) {
+        const imageIds: string[] = [];
+        for (const file of files) {
+          if (!currentSession()) return;
+          imageIds.push((await stageImage({ owner, file }).unwrap()).id);
+        }
+        body.imageIds = imageIds;
+      }
+      if (!currentSession()) return;
+      submitting = true;
       await submitRequest({ owner, body }).unwrap();
       if (!currentSession()) return;
       toast.success("Solicitud enviada correctamente.");
@@ -207,6 +225,12 @@ export function CatalogRequestDialog({
       close = true;
     } catch (err) {
       if (!currentSession()) return;
+      if (!submitting) {
+        setError(
+          "No pudimos cargar las imágenes. Revisá tu conexión e intentá nuevamente.",
+        );
+        return;
+      }
       const status =
         typeof err === "object" && err !== null && "status" in err
           ? err.status
@@ -227,19 +251,21 @@ export function CatalogRequestDialog({
           ? err.data.code
           : undefined;
       setError(
-        errorCode === "CATALOG_REFERENCE_EXISTS"
-          ? "Ese registro ya existe en el catálogo. Buscalo y seleccionalo; no hace falta solicitar su alta."
-          : errorCode === "CATALOG_UNIT_INVALID"
-            ? "Seleccioná una unidad válida del listado."
-            : status === 409
-              ? "Ya existe una solicitud pendiente equivalente o el código de barras pertenece a un producto del catálogo."
-              : status === 400
-                ? "Revisá los datos y las referencias seleccionadas."
-                : status === 401 || status === 403
-                  ? "No tenés permisos para enviar esta solicitud."
-                  : unknown
-                    ? "No pudimos confirmar el envío. Cerrá el formulario y revisá el historial antes de reenviar."
-                    : "No pudimos enviar la solicitud. Intentá nuevamente.",
+        errorCode === "CATALOG_IMAGE_UNAVAILABLE"
+          ? "Una imagen temporal ya no está disponible. Volvé a enviar para cargarla nuevamente."
+          : errorCode === "CATALOG_REFERENCE_EXISTS"
+            ? "Ese registro ya existe en el catálogo. Buscalo y seleccionalo; no hace falta solicitar su alta."
+            : errorCode === "CATALOG_UNIT_INVALID"
+              ? "Seleccioná una unidad válida del listado."
+              : status === 409
+                ? "Ya existe una solicitud pendiente equivalente o el código de barras pertenece a un producto del catálogo."
+                : status === 400
+                  ? "Revisá los datos y las referencias seleccionadas."
+                  : status === 401 || status === 403
+                    ? "No tenés permisos para enviar esta solicitud."
+                    : unknown
+                      ? "No pudimos confirmar el envío. Cerrá el formulario y revisá el historial antes de reenviar."
+                      : "No pudimos enviar la solicitud. Intentá nuevamente.",
       );
       if (unknown) await onSaved().catch(() => undefined);
     } finally {
@@ -301,19 +327,17 @@ export function CatalogRequestDialog({
           <fieldset disabled={disabled} className="min-w-0 space-y-2">
             <legend className="text-sm font-medium">Tipo de solicitud</legend>
             <div className="grid grid-cols-3 gap-2">
-              {(Object.keys(requestTypeLabels) as CatalogRequestType[]).map(
-                (value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={type === value}
-                    onClick={() => changeType(value)}
-                    className={`min-w-0 cursor-pointer whitespace-normal rounded-xl border px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed sm:text-sm ${type === value ? "border-brand bg-brand! text-brand-foreground! hover:bg-brand-hover!" : "border-border bg-background! text-foreground! hover:border-brand/40 hover:bg-brand-soft! hover:text-brand-text!"}`}
-                  >
-                    {requestTypeLabels[value]}
-                  </button>
-                ),
-              )}
+              {(["PRODUCT", "LABORATORY", "CATEGORY"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={type === value}
+                  onClick={() => changeType(value)}
+                  className={`min-w-0 cursor-pointer whitespace-normal rounded-xl border px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed sm:text-sm ${type === value ? "border-brand bg-brand! text-brand-foreground! hover:bg-brand-hover!" : "border-border bg-background! text-foreground! hover:border-brand/40 hover:bg-brand-soft! hover:text-brand-text!"}`}
+                >
+                  {requestTypeLabels[value]}
+                </button>
+              ))}
             </div>
           </fieldset>
           <div className={fieldGroup}>
@@ -500,6 +524,13 @@ export function CatalogRequestDialog({
                 </p>
               </div>
             </>
+          )}
+          {product && (
+            <ProductImageDraftGallery
+              files={files}
+              onChange={setFiles}
+              disabled={disabled}
+            />
           )}
           <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
             <Info className="mt-0.5 size-4 shrink-0" />

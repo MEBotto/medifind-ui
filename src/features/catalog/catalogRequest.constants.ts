@@ -2,6 +2,7 @@ import type { CatalogRequestType } from "./catalogRequestsApi";
 
 export const requestTypeLabels: Record<CatalogRequestType, string> = {
   PRODUCT: "Producto",
+  PRODUCT_IMAGES: "Imágenes de producto",
   LABORATORY: "Laboratorio",
   CATEGORY: "Categoría",
 };

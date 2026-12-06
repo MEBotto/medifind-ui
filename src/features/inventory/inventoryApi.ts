@@ -14,6 +14,7 @@ export interface InventoryListing {
   pharmacy?: NamedReference;
   price: string | null;
   quantity: number;
+  lowStockThreshold: number;
   active: boolean;
   updatedAt: string;
 }
@@ -21,6 +22,7 @@ export interface InventoryUpdate {
   price?: string | null;
   quantity?: number;
   expectedQuantity?: number;
+  lowStockThreshold?: number;
   active?: boolean;
 }
 export interface InventoryCreate extends Omit<

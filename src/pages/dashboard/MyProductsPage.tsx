@@ -6,6 +6,7 @@ import {
   Store,
   Package,
   ClipboardList,
+  History,
 } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { useAppSelector } from "@/app/hooks";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyProfile } from "@/features/users/hooks/useMyProfile";
 import { InventoryHeader } from "@/features/inventory/components/InventoryHeader";
+import { StockMovementsContent } from "@/features/inventory/components/StockMovementsContent";
 import { InventoryContent } from "@/features/inventory/components/InventoryContent";
 
 import { CatalogRequestsContent } from "@/features/catalog/components/CatalogRequestsContent";
@@ -20,7 +22,9 @@ import type { CatalogRequestType } from "@/features/catalog/catalogRequestsApi";
 import type { InventoryOwner } from "@/features/inventory/inventoryApi";
 
 function InventoryWorkspace({ owner }: { owner: InventoryOwner }) {
-  const [tab, setTab] = useState<"inventory" | "requests">("inventory");
+  const [tab, setTab] = useState<"inventory" | "requests" | "movements">(
+    "inventory",
+  );
   const [requestType, setRequestType] = useState<CatalogRequestType | null>(
     null,
   );
@@ -42,6 +46,7 @@ function InventoryWorkspace({ owner }: { owner: InventoryOwner }) {
               label: "Mis solicitudes",
               icon: ClipboardList,
             },
+            { value: "movements", label: "Movimientos", icon: History },
           ] as const
         ).map((item) => (
           <button
@@ -66,6 +71,8 @@ function InventoryWorkspace({ owner }: { owner: InventoryOwner }) {
           owner={owner}
           onRequestProduct={() => openRequest("PRODUCT")}
         />
+      ) : tab === "movements" ? (
+        <StockMovementsContent owner={owner} />
       ) : (
         <CatalogRequestsContent
           owner={owner}
