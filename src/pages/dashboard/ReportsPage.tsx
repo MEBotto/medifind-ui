@@ -1,325 +1,388 @@
-import { useState } from "react"
-import type { LabelProps } from "recharts"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts"
-import { TrendingUp, TrendingDown, Package, ShoppingCart, Download, Calendar } from "lucide-react"
+import { useState } from "react";
+import { skipToken } from "@reduxjs/toolkit/query";
+import { Navigate } from "react-router-dom";
+import {
+  BarChart3,
+  CalendarDays,
+  Download,
+  FileText,
+  RefreshCw,
+  Info,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useGetPublicPharmacyQuery } from "@/features/pharmacies/publicPharmacyApi";
+import { openReportPrint } from "@/features/reports/reportPrint";
+import { useAppSelector } from "@/app/hooks";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useMyProfile } from "@/features/users/hooks/useMyProfile";
+import { useGetPharmacyReportQuery } from "@/features/reports/reportsApi";
+import { ReportDashboard } from "@/features/reports/ReportDashboard";
+import {
+  downloadReport,
+  formatReportTimestamp,
+  presetPeriod,
+  todayArgentina,
+  validPeriod,
+} from "@/features/reports/reportUtils";
+import type { ReportGroup, ReportPeriod } from "@/features/reports/reportTypes";
+import { cn } from "@/lib/utils";
 
-
-const ReportsPage = () => {
-
-    const pedidos = [
-        { id: 1, category: "Medicamentos", month: "Ene", value: 150, color: "#10b981" },
-        { id: 2, category: "Vitaminas", month: "Feb", value: 100, color: "#3b82f6" },
-        { id: 3, category: "Cuidado Personal", month: "Mar", value: 50, color: "#f59e0b" },
-        { id: 4, category: "Primeros Auxilios", month: "Ene", value: 25, color: "#ef4444" },
-        { id: 5, category: "Medicamentos", month: "Feb", value: 500, color: "#10b981" },
-        { id: 6, category: "Medicamentos", month: "Abr", value: 186, color: "#3b82f6" },
-        { id: 7, category: "Cuidado Personal", month: "May", value: 40, color: "#f59e0b" },
-        { id: 8, category: "Primeros Auxilios", month: "Jun", value: 89, color: "#ef4444" },
-    ]
-
-    const monthlySales = [
-        { month: "Ene", sales: 0, orders: 0 },
-        { month: "Feb", sales: 0, orders: 0 },
-        { month: "Mar", sales: 0, orders: 0 },
-        { month: "Abr", sales: 0, orders: 0 },
-        { month: "May", sales: 0, orders: 0 },
-        { month: "Jun", sales: 0, orders: 0 },
-    ]
-
-    const categorySales = [
-        { id: 1, category: "Medicamentos", sales: 0, orders: 0, color: "#10b981" },
-        { id: 2, category: "Vitaminas", sales: 0, orders: 0, color: "#3b82f6" },
-        { id: 3, category: "Cuidado Personal", sales: 0, orders: 0, color: "#f59e0b" },
-        { id: 4, category: "Primeros Auxilios", sales: 0, orders: 0, color: "#ef4444" },
-    ]
-
-    monthlySales.forEach((month) => {
-        let mSales = 0
-        let mOrders = 0
-        pedidos.forEach(element => {
-            if (element.month === month.month) {
-                mSales += element.value
-                mOrders++
-            }
-        });
-        month.sales = mSales
-        month.orders = mOrders
-    })
-
-    categorySales.forEach(category => {
-        let cSales = 0
-        let cOrders = 0
-        pedidos.forEach(element => {
-            if (element.category === category.category) {
-                cSales += element.value
-                cOrders++
-            }
-        });
-        category.sales = cSales
-        category.orders = cOrders
-    })
-
-
-    const [timeRange, setTimeRange] = useState("6")
-
-    const totalSales = pedidos.reduce((sum, value) => sum + value.value, 0)
-    const totalOrders = pedidos.length
-    const avgMonthlySales = totalSales / monthlySales.length
-    const avgMonthlyOrders = totalOrders / monthlySales.length
-    const lastMonthSales = monthlySales[monthlySales.length - 1].sales
-    const previousMonthSales = monthlySales[monthlySales.length - 2].sales
-    const spendingTrend = lastMonthSales > previousMonthSales ? "up" : "down"
-    const trendPercentage = Math.abs(((lastMonthSales - previousMonthSales) / previousMonthSales) * 100)
-
-    const renderCustomBarLabelSales = ({ x, y, width, value }: LabelProps) => {
-        if (
-            typeof x !== "number" ||
-            typeof y !== "number" ||
-            typeof width !== "number" ||
-            typeof value !== "number"
-        ) {
-            return <g />
-        }
-        return <text x={x + width / 2} y={y} fill="#666" textAnchor="middle" dy={-6}>{`$${value}`}</text>;
-    };
-
-    const renderCustomBarLabelOrders = ({ x, y, width, value }: LabelProps) => {
-        if (
-            typeof x !== "number" ||
-            typeof y !== "number" ||
-            typeof width !== "number" ||
-            typeof value !== "number"
-        ) {
-            return <g />
-        }
-        return <text x={x + width / 2} y={y} fill="#666" textAnchor="middle" dy={-6}>{`${value}`}</text>;
-    };
-
-
-    return (
-
-        <div className="space-y-6">
-            <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
-                <div>
-                    <h1 className="text-3xl font-bold text-foreground">Informes</h1>
-                    <p className="text-muted-foreground">Analiza tus ventas</p>
-                </div>
-                <div className="flex items-center space-x-3">
-                    <Select value={timeRange} onValueChange={setTimeRange}>
-                        <SelectTrigger className="w-48 bg-background border-border">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="3">Últimos 3 meses</SelectItem>
-                            <SelectItem value="6">Últimos 6 meses</SelectItem>
-                            <SelectItem value="12">Último año</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                        <Download className="w-4 h-4 mr-2" />
-                        Exportar PDF
-                    </Button>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <Card className="bg-linear-to-br from-sky-50 to-sky-100 border-sky-200 hover:shadow-lg transition-all duration-200">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-sky-700">Ganancia Total</CardTitle>
-                        <ShoppingCart className="h-4 w-4 text-sky-600" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold text-sky-900">${totalSales.toFixed(2)}</div>
-                        <p className="text-xs text-sky-600">Últimos {timeRange} meses</p>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-linear-to-br from-sky-50 to-sky-100 border-sky-200 hover:shadow-lg transition-all duration-200">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-sky-700">Promedio Ventas</CardTitle>
-                        <Calendar className="h-4 w-4 text-sky-600" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold text-sky-900">${avgMonthlySales.toFixed(2)}</div>
-                        <div className="flex items-center text-xs">
-                            {spendingTrend === "up" ? (
-                                <TrendingUp className="h-3 w-3 text-emerald-500 mr-1" />
-                            ) : (
-                                <TrendingDown className="h-3 w-3 text-red-500 mr-1" />
-                            )}
-                            <span className={spendingTrend === "up" ? "text-emerald-600" : "text-red-600"}>
-                                {trendPercentage.toFixed(1)}% vs mes anterior
-                            </span>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-linear-to-br from-sky-50 to-sky-100 border-sky-200 hover:shadow-lg transition-all duration-200">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-sky-700">Total Pedidos</CardTitle>
-                        <Package className="h-4 w-4 text-sky-600" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold text-sky-900">{totalOrders}</div>
-                        <p className="text-xs text-sky-600">Últimos {timeRange} meses</p>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-linear-to-br from-sky-50 to-sky-100 border-sky-200 hover:shadow-lg transition-all duration-200">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-sky-700">Promedio Pedidos</CardTitle>
-                        <Calendar className="h-4 w-4 text-sky-600" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold text-sky-900">{avgMonthlyOrders.toFixed(2)}</div>
-                        <p className="text-xs text-sky-600">Promedio de pedidos por mes</p>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="bg-linear-to-br from-sky-50 to-sky-100 border-sky-200 hover:shadow-lg transition-all duration-200">
-                    <CardHeader>
-                        <CardTitle className="text-sky-900">Ventas Mensuales</CardTitle>
-                        <CardDescription className="text-sky-700">Evolución de tus ganancias</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <BarChart data={monthlySales}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e0f2fe" />
-                                <XAxis dataKey="month" stroke="#0369a1" />
-                                <YAxis dataKey="sales" stroke="#0369a1" domain={[0, (dataMax: number) => dataMax * 1.1]} tickCount={6} />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: "#f0f9ff",
-                                        border: "1px solid #bae6fd",
-                                        borderRadius: "8px",
-                                        color: "#0c4a6e",
-                                    }}
-                                />
-                                <Bar name="Ventas" dataKey="sales" fill="#0ea5e9" label={renderCustomBarLabelSales} radius={[4, 4, 0, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-linear-to-br from-sky-50 to-sky-100 border-sky-200 hover:shadow-lg transition-all duration-200">
-                    <CardHeader>
-                        <CardTitle className="text-sky-900">Ventas por Categoría</CardTitle>
-                        <CardDescription className="text-sky-700">Distribución de tus ventas por categoría</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <PieChart>
-                                <Pie
-                                    data={categorySales}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={60}
-                                    outerRadius={120}
-                                    paddingAngle={5}
-                                    dataKey="sales"
-                                    nameKey="category"
-                                >
-                                    {categorySales.map((entry) => (
-                                        <Cell key={`cell-${entry.category}`} fill={entry.color} />
-                                    ))}
-                                </Pie>
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: "#f0f9ff",
-                                        border: "1px solid #bae6fd",
-                                        borderRadius: "8px",
-                                        color: "#0c4a6e",
-                                    }}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
-                        <div className="grid grid-cols-2 gap-2 mt-4">
-                            {categorySales.map((category) => (
-                                <div key={category.category} className="flex items-center space-x-2">
-                                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: category.color }} />
-                                    <span className="text-sm text-sky-700">{category.category}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="bg-linear-to-br from-sky-50 to-sky-100 border-sky-200 hover:shadow-lg transition-all duration-200">
-                    <CardHeader>
-                        <CardTitle className="text-sky-900">Pedidos Mensuales</CardTitle>
-                        <CardDescription className="text-sky-700">Evolución de los pedidos</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <BarChart data={monthlySales}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e0f2fe" />
-                                <XAxis dataKey="month" stroke="#0369a1" />
-                                <YAxis dataKey="orders" allowDecimals={false} stroke="#0369a1" domain={[0, (dataMax: number) => dataMax * 1.5]} tickCount={6} />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: "#f0f9ff",
-                                        border: "1px solid #bae6fd",
-                                        borderRadius: "8px",
-                                        color: "#0c4a6e",
-                                    }}
-                                />
-                                <Bar dataKey="orders" name="Pedidos" fill="#0ea5e9" label={renderCustomBarLabelOrders} radius={[4, 4, 0, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-linear-to-br from-sky-50 to-sky-100 border-sky-200 hover:shadow-lg transition-all duration-200">
-                    <CardHeader>
-                        <CardTitle className="text-sky-900">Productos por Categoría</CardTitle>
-                        <CardDescription className="text-sky-700">Distribución de tus productos por categoría</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <PieChart>
-                                <Pie
-                                    data={categorySales}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={60}
-                                    outerRadius={120}
-                                    paddingAngle={5}
-                                    dataKey="orders"
-                                    nameKey="category"
-                                >
-                                    {categorySales.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
-                                    ))}
-                                </Pie>
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: "#f0f9ff",
-                                        border: "1px solid #bae6fd",
-                                        borderRadius: "8px",
-                                        color: "#0c4a6e",
-                                    }}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
-                        <div className="grid grid-cols-2 gap-2 mt-4">
-                            {categorySales.map((category, index) => (
-                                <div key={index} className="flex items-center space-x-2">
-                                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: category.color }} />
-                                    <span className="text-sm text-sky-700">{category.category}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+function ReportsContent() {
+  const {
+    profile,
+    owner,
+    isError: profileError,
+    isFetching: profileLoading,
+    refetch: refetchProfile,
+  } = useMyProfile();
+  const [draft, setDraft] = useState<ReportPeriod>(() => presetPeriod(30));
+  const [period, setPeriod] = useState<ReportPeriod>(() => presetPeriod(30));
+  const today = todayArgentina();
+  const valid = validPeriod(draft, today);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(period);
+  const query = useGetPharmacyReportQuery(
+    owner && profile?.pharmacyId
+      ? { ...period, owner, pharmacyId: profile.pharmacyId }
+      : skipToken,
+    {
+      refetchOnMountOrArgChange: true,
+      refetchOnFocus: true,
+      refetchOnReconnect: true,
+    },
+  );
+  const report = query.currentData;
+  const { currentData: pharmacy } = useGetPublicPharmacyQuery(
+    profile?.pharmacyId ?? skipToken,
+  );
+  const outline =
+    "cursor-pointer rounded-xl gap-2 hover:bg-brand-soft hover:text-brand-text dark:hover:bg-brand-soft";
+  function applyPreset(days: number) {
+    const next = presetPeriod(days, today);
+    setDraft(next);
+    setPeriod(next);
+  }
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-450 space-y-5 pb-8">
+      <header className="relative isolate overflow-hidden rounded-3xl border border-sky-200 bg-linear-to-br from-sky-50 via-sky-100 to-cyan-100 p-5 sm:p-8 dark:border-sky-900 dark:from-slate-900 dark:via-sky-950 dark:to-cyan-950/60">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-sky-300/40 blur-3xl dark:bg-sky-700/20"
+        />
+        <div className="relative flex items-center justify-between gap-6">
+          <div className="space-y-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/70 px-3 py-1 text-xs font-semibold text-brand-text dark:border-sky-800 dark:bg-slate-900/70">
+              <BarChart3 className="size-4" /> INFORMES
+            </span>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              Tu farmacia en números.
+            </h1>
+            <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Conocé la demanda, el rendimiento de tus pedidos y el estado de tu
+              inventario para tomar mejores decisiones.
+            </p>
+          </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 150 120"
+            className="hidden w-36 shrink-0 text-brand-text sm:block lg:w-48"
+          >
+            <rect
+              x="7"
+              y="10"
+              width="136"
+              height="104"
+              rx="14"
+              fill="currentColor"
+              opacity=".10"
+            />
+            <path
+              d="M25 93h103M25 93V27"
+              stroke="currentColor"
+              strokeWidth="2"
+              fill="none"
+              strokeLinecap="round"
+            />
+            <rect
+              x="38"
+              y="66"
+              width="16"
+              height="27"
+              rx="4"
+              fill="currentColor"
+              opacity=".38"
+            />
+            <rect
+              x="62"
+              y="50"
+              width="16"
+              height="43"
+              rx="4"
+              fill="currentColor"
+              opacity=".58"
+            />
+            <rect
+              x="86"
+              y="60"
+              width="16"
+              height="33"
+              rx="4"
+              fill="currentColor"
+              opacity=".45"
+            />
+            <rect
+              x="110"
+              y="34"
+              width="16"
+              height="59"
+              rx="4"
+              fill="currentColor"
+              opacity=".85"
+            />
+            <path
+              d="m38 47 27-13 21 5 37-22"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </svg>
         </div>
-    )
+      </header>
+      {profileError ? (
+        <section role="alert" className="rounded-2xl border bg-card p-5">
+          <p>No pudimos consultar tu perfil.</p>
+          <Button
+            variant="outline"
+            disabled={profileLoading}
+            className={cn(outline, "mt-3")}
+            onClick={() => void refetchProfile()}
+          >
+            Reintentar
+          </Button>
+        </section>
+      ) : !profile ? (
+        <Skeleton className="h-52 rounded-2xl" />
+      ) : !profile.pharmacyId ? (
+        <section className="rounded-2xl border bg-card p-6 text-center">
+          <h2 className="font-semibold">No tenés una farmacia asignada</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            El informe global administrativo se incorporará en el panel de
+            administración.
+          </p>
+        </section>
+      ) : (
+        <>
+          <form
+            className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (valid) setPeriod({ ...draft });
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="size-5 text-brand-text" />
+                <h2 className="font-semibold">Período del informe</h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={outline}
+                  disabled={query.isFetching}
+                  onClick={() => void query.refetch()}
+                >
+                  <RefreshCw
+                    className={cn("size-4", query.isFetching && "animate-spin")}
+                  />{" "}
+                  Actualizar
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={outline}
+                  disabled={
+                    !report || query.isFetching || dirty || query.isError
+                  }
+                  onClick={() => {
+                    if (report) downloadReport(report);
+                  }}
+                >
+                  <Download className="size-4" /> Exportar CSV
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={outline}
+                  disabled={
+                    !report || query.isFetching || dirty || query.isError
+                  }
+                  onClick={() => {
+                    if (
+                      report &&
+                      !openReportPrint(
+                        report,
+                        pharmacy?.name ?? `Farmacia ${profile.pharmacyId}`,
+                      )
+                    )
+                      toast.error(
+                        "Permití las ventanas emergentes para exportar el PDF.",
+                      );
+                  }}
+                >
+                  <FileText className="size-4" /> Exportar PDF
+                </Button>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[7, 30, 90, 365].map((days) => {
+                const active =
+                  JSON.stringify(draft) ===
+                  JSON.stringify(presetPeriod(days, today));
+                return (
+                  <button
+                    key={days}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => applyPreset(days)}
+                    className={cn(
+                      "cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium hover:bg-brand-soft hover:text-brand-text",
+                      active && "border-brand/50 bg-brand-soft text-brand-text",
+                    )}
+                  >
+                    {days === 365 ? "Último año" : `Últimos ${days} días`}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end">
+              <label className="min-w-0 space-y-1.5 text-sm font-medium">
+                <span>Desde</span>
+                <Input
+                  type="date"
+                  min="2000-01-01"
+                  max={today}
+                  value={draft.dateFrom}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, dateFrom: e.target.value }))
+                  }
+                  className="w-full min-w-0 rounded-xl"
+                  aria-invalid={!valid}
+                  required
+                />
+              </label>
+              <label className="min-w-0 space-y-1.5 text-sm font-medium">
+                <span>Hasta</span>
+                <Input
+                  type="date"
+                  min={draft.dateFrom || "2000-01-01"}
+                  max={today}
+                  value={draft.dateTo}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, dateTo: e.target.value }))
+                  }
+                  className="w-full min-w-0 rounded-xl"
+                  aria-invalid={!valid}
+                  required
+                />
+              </label>
+              <label className="min-w-0 space-y-1.5 text-sm font-medium">
+                <span>Agrupar por</span>
+                <select
+                  value={draft.groupBy}
+                  onChange={(e) =>
+                    setDraft((p) => ({
+                      ...p,
+                      groupBy: e.target.value as ReportGroup,
+                    }))
+                  }
+                  className="h-9 w-full cursor-pointer rounded-xl border border-input bg-background px-3 text-sm"
+                >
+                  <option value="day">Día</option>
+                  <option value="week">Semana</option>
+                  <option value="month">Mes</option>
+                </select>
+              </label>
+              <Button
+                type="submit"
+                disabled={!valid || !dirty}
+                className="cursor-pointer rounded-xl bg-brand text-brand-foreground hover:bg-brand-hover"
+              >
+                Aplicar filtros
+              </Button>
+            </div>
+            {!valid && (
+              <p
+                role="alert"
+                className="text-xs text-red-600 dark:text-red-400"
+              >
+                Seleccioná fechas válidas hasta hoy, con un máximo de 366 días.
+              </p>
+            )}
+            <p className="flex items-start gap-2 text-xs text-muted-foreground">
+              <Info className="size-4 shrink-0" /> El informe agrupa por fecha
+              de registro del pedido y compara contra un período anterior de
+              igual duración. El inventario muestra existencias actuales.
+            </p>
+          </form>
+          {query.isError && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-destructive/30 bg-card p-5"
+            >
+              <p className="font-medium">No pudimos actualizar el informe.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Comprobá que el backend esté actualizado y volvé a intentar.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => void query.refetch()}
+                className={cn(outline, "mt-3")}
+              >
+                Reintentar
+              </Button>
+            </div>
+          )}
+          {report ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>
+                  Período: {report.period.dateFrom} a {report.period.dateTo} ·
+                  Comparación: {report.previousPeriod.dateFrom} a{" "}
+                  {report.previousPeriod.dateTo}
+                </span>
+                <span>
+                  {query.isFetching
+                    ? "Actualizando…"
+                    : `Actualizado ${formatReportTimestamp(report.generatedAt)} (Argentina)`}
+                </span>
+              </div>
+              <ReportDashboard report={report} />
+            </>
+          ) : (
+            !query.isError && (
+              <div className="space-y-4" aria-busy="true">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <Skeleton key={i} className="h-36 rounded-2xl" />
+                  ))}
+                </div>
+                <Skeleton className="h-80 rounded-2xl" />
+              </div>
+            )
+          )}
+        </>
+      )}
+    </div>
+  );
 }
-
-export default ReportsPage
+export default function ReportsPage() {
+  const session = useAppSelector((s) => s.auth.session);
+  const generation = useAppSelector((s) => s.auth.generation);
+  if (!session || !["PHARMACIST", "ADMIN"].includes(session.user.role ?? ""))
+    return <Navigate to="/dashboard" replace />;
+  return <ReportsContent key={`${session.user.id}:${generation}`} />;
+}
