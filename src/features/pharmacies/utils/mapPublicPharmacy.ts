@@ -23,11 +23,15 @@ export function mapPublicPharmacy(
     hoursLabel: pharmacy.onDuty
       ? "Farmacia de turno"
       : pharmacy.open24Hours
-        ? "Abierta las 24 horas"
-        : null,
+        ? "Horario habitual: 24 h"
+        : pharmacy.weeklyHours?.length ||
+            ("productsCount" in pharmacy && pharmacy.specialHours?.length)
+          ? "Ver horarios de atención"
+          : null,
     ...("productsCount" in pharmacy
       ? {
           productsCount: pharmacy.productsCount,
+          specialHours: pharmacy.specialHours,
           description: pharmacy.description,
           commercialEmail: pharmacy.commercialEmail,
           whatsapp: pharmacy.whatsapp,

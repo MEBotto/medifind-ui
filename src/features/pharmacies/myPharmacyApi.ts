@@ -11,6 +11,21 @@ export type CommercialFields = {
   whatsapp: string | null;
   website: string | null;
 };
+export type SpecialInterval = { opensAt: string; closesAt: string };
+export type SpecialHours = {
+  date: string;
+  open24Hours: boolean;
+  intervals: SpecialInterval[];
+};
+export type WeeklySchedule = {
+  weeklyHours: WeeklyInterval[];
+  open24Hours: boolean;
+};
+export type PharmacyLocation = {
+  address: string;
+  lat: number | null;
+  lng: number | null;
+};
 export type PharmacyCommercial = CommercialFields & {
   id: string;
   logoUrl: string | null;
@@ -19,6 +34,7 @@ export type PharmacyCommercial = CommercialFields & {
   lat: number | null;
   lng: number | null;
   weeklyHours: WeeklyInterval[];
+  specialHours: SpecialHours[];
   open24Hours: boolean;
   shiftCode: string | null;
 };
@@ -69,6 +85,57 @@ export const myPharmacyApi = baseApi
           "Catalog",
         ],
       }),
+      updateMyPharmacyHours: builder.mutation<
+        WeeklySchedule & { id: string },
+        { owner: PharmacyOwner; body: WeeklySchedule }
+      >({
+        query: ({ owner, body }) => ({
+          url: path(owner) + "/hours",
+          method: "PUT",
+          body,
+          sessionOwner: sessionOwner(owner),
+        }),
+        transformResponse: (response: {
+          data: WeeklySchedule & { id: string };
+        }) => response.data,
+        invalidatesTags: (_result, _error, { owner }) => [
+          { type: "MyPharmacy", id: owner.pharmacyId },
+          "Pharmacy",
+          "Catalog",
+        ],
+      }),
+      updateMyPharmacySpecialHours: builder.mutation<
+        PharmacyCommercial,
+        { owner: PharmacyOwner; body: { specialHours: SpecialHours[] } }
+      >({
+        query: ({ owner, body }) => ({
+          url: path(owner) + "/special-hours",
+          method: "PUT",
+          body,
+          sessionOwner: sessionOwner(owner),
+        }),
+        invalidatesTags: (_result, _error, { owner }) => [
+          { type: "MyPharmacy", id: owner.pharmacyId },
+          "Pharmacy",
+          "Catalog",
+        ],
+      }),
+      updateMyPharmacyLocation: builder.mutation<
+        PharmacyCommercial,
+        { owner: PharmacyOwner; body: PharmacyLocation }
+      >({
+        query: ({ owner, body }) => ({
+          url: path(owner) + "/location",
+          method: "PUT",
+          body,
+          sessionOwner: sessionOwner(owner),
+        }),
+        invalidatesTags: (_result, _error, { owner }) => [
+          { type: "MyPharmacy", id: owner.pharmacyId },
+          "Pharmacy",
+          "Catalog",
+        ],
+      }),
       setMyPharmacyImage: builder.mutation<
         {
           logoUrl?: string | null;
@@ -100,4 +167,7 @@ export const {
   useGetMyPharmacyCommercialQuery,
   useUpdateMyPharmacyCommercialMutation,
   useSetMyPharmacyImageMutation,
+  useUpdateMyPharmacyHoursMutation,
+  useUpdateMyPharmacySpecialHoursMutation,
+  useUpdateMyPharmacyLocationMutation,
 } = myPharmacyApi;

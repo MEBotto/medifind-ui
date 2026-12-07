@@ -1,4 +1,5 @@
 import type { WeeklyInterval } from "../pharmacyApi";
+import type { SpecialHours } from "../myPharmacyApi";
 export interface PharmacyCardData {
   id: string;
   name: string;
@@ -17,6 +18,7 @@ export interface PharmacyCardData {
   onDuty?: boolean;
   open24Hours?: boolean;
   weeklyHours?: WeeklyInterval[];
+  specialHours?: SpecialHours[];
   hoursLabel?: string | null;
   rating?: number | null;
   isFavorite?: boolean;

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Store,
   MapPin,
@@ -17,8 +18,17 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatDistance } from "@/lib/formatters";
 import { PharmacyFavoriteButton } from "./PharmacyFavoriteButton";
+import { PharmacyPublicHours } from "./PharmacyPublicHours";
 import { PharmacyBrandImage } from "./PharmacyBrandImage";
 import { useFavoritePharmacies } from "@/features/favorites/hooks/useFavoritePharmacies";
+import { useGetPublicPharmacyScheduleQuery } from "../publicPharmacyApi";
+import {
+  argentinaScheduleNow,
+  containsTime,
+  dutyKnown,
+  scheduleMonthArgs,
+  todayScheduleLabel,
+} from "../utils/publicSchedule";
 import type { PharmacyCardData } from "../types/pharmacy.types";
 interface PharmacyDetailHeaderProps {
   pharmacy: PharmacyCardData;
@@ -28,10 +38,12 @@ function PharmacyInformation({
   icon: Icon,
   label,
   value,
+  detail,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
+  detail?: string;
 }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
@@ -41,6 +53,7 @@ function PharmacyInformation({
       <div className="min-w-0 space-y-1">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className="wrap-anywhere text-sm font-medium">{value}</p>
+        {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
       </div>
     </div>
   );
@@ -65,6 +78,54 @@ export function PharmacyDetailHeader({
 }: PharmacyDetailHeaderProps) {
   const { isFavorite, isPending, isLoading, toggleFavorite } =
     useFavoritePharmacies();
+  const [localNow, setLocalNow] = useState(argentinaScheduleNow);
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => setLocalNow(argentinaScheduleNow()),
+      30_000,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+  const schedule = useGetPublicPharmacyScheduleQuery(
+    scheduleMonthArgs(pharmacy.id, localNow.date.slice(0, 7)),
+    {
+      pollingInterval: 60_000,
+      refetchOnMountOrArgChange: true,
+      refetchOnFocus: true,
+      refetchOnReconnect: true,
+    },
+  );
+  const currentMonth = schedule.currentData;
+  const today = currentMonth?.days.find((day) => day.date === localNow.date);
+  const known = !!currentMonth && dutyKnown(currentMonth, localNow.date);
+  const onDuty =
+    today && known
+      ? containsTime(today.dutyIntervals, localNow.time)
+      : pharmacy.onDuty;
+  const isOpen =
+    today && known
+      ? containsTime(today.intervals, localNow.time)
+      : pharmacy.isOpen;
+  const hours =
+    schedule.isFetching && !today
+      ? "Consultando horario…"
+      : todayScheduleLabel(today, known, !!onDuty);
+  const nextOpening = today?.intervals.find(
+    (i) => i.opensAt > localNow.time,
+  )?.opensAt;
+  const hoursDetail = onDuty
+    ? "De turno ahora"
+    : !known && today
+      ? "Guardias sin confirmar"
+      : today && isOpen
+        ? today.special
+          ? "Abierta ahora · Horario especial"
+          : "Abierta ahora"
+        : today && nextOpening
+          ? `Cerrada · Abre a las ${nextOpening}`
+          : today?.special
+            ? "Horario especial"
+            : undefined;
   const distance = formatDistance(pharmacy.distanceKm);
   const hasCoordinates =
     typeof pharmacy.lat === "number" &&
@@ -94,7 +155,7 @@ export function PharmacyDetailHeader({
   const action =
     "h-11 cursor-pointer flex-1 gap-2 rounded-xl border-brand/30 px-5 text-brand-text hover:bg-brand-soft hover:text-brand-text sm:flex-none";
   return (
-    <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
       {/* The cover is the background of the entire identity hero. */}
       <div
         className={cn(
@@ -115,23 +176,7 @@ export function PharmacyDetailHeader({
               className="h-full w-full rounded-none bg-transparent"
               imageClassName="object-cover object-center"
             />
-            <div
-              className="
-                absolute inset-0
-                bg-white/40
-                sm:bg-transparent
-                sm:bg-linear-to-r
-                sm:from-white/80
-                sm:via-white/35
-                sm:to-white/5
-
-                dark:bg-slate-950/50
-                dark:sm:bg-transparent
-                dark:sm:from-slate-950/85
-                dark:sm:via-slate-950/40
-                dark:sm:to-slate-950/10
-              "
-            />
+            <div className="absolute inset-0 bg-white/40 sm:bg-transparent sm:bg-linear-to-r sm:from-white/80 sm:via-white/35 sm:to-white/5 dark:bg-slate-950/50 dark:sm:bg-transparent dark:sm:from-slate-950/85 dark:sm:via-slate-950/40 dark:sm:to-slate-950/10" />
           </div>
         )}
 
@@ -150,25 +195,25 @@ export function PharmacyDetailHeader({
                 <Store className="size-3.5!" />
                 Farmacia
               </Badge>
-              {typeof pharmacy.isOpen === "boolean" && (
+              {typeof isOpen === "boolean" && (
                 <Badge
                   variant="outline"
                   className={cn(
                     "gap-1.5 rounded-full border-transparent",
-                    pharmacy.isOpen
+                    isOpen
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
                       : "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400",
                   )}
                 >
-                  {pharmacy.isOpen ? (
+                  {isOpen ? (
                     <CircleCheck className="size-3.5!" />
                   ) : (
                     <CircleX className="size-3.5!" />
                   )}
-                  {pharmacy.isOpen ? "Abierta ahora" : "Cerrada"}
+                  {isOpen ? "Abierta ahora" : "Cerrada"}
                 </Badge>
               )}
-              {pharmacy.onDuty && (
+              {onDuty && (
                 <Badge
                   variant="outline"
                   className="rounded-full border-transparent bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400"
@@ -202,8 +247,9 @@ export function PharmacyDetailHeader({
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <PharmacyInformation
             icon={Clock}
-            label="Horarios de atención"
-            value={pharmacy.hoursLabel || "Horarios no informados"}
+            label="Horario de hoy"
+            value={hours}
+            detail={hoursDetail}
           />
           <PharmacyInformation
             icon={MapPin}
@@ -228,6 +274,15 @@ export function PharmacyDetailHeader({
             />
           )}
         </div>
+        <PharmacyPublicHours
+          key={pharmacy.id}
+          pharmacy={pharmacy}
+          today={localNow.date}
+          currentMonth={currentMonth}
+          currentLoading={schedule.isFetching}
+          currentError={schedule.isError}
+          retryCurrent={() => void schedule.refetch()}
+        />
         <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-5">
           {phoneDigits && (
             <Button asChild variant="outline" className={action}>

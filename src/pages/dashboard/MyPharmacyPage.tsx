@@ -7,6 +7,7 @@ import {
   ImageIcon,
   MapPin,
   Clock,
+  CalendarDays,
   Info,
 } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
@@ -23,8 +24,13 @@ import {
 import { PharmacyCommercialForm } from "@/features/pharmacies/components/PharmacyCommercialForm";
 import { PharmacyBrandingForm } from "@/features/pharmacies/components/PharmacyBrandingForm";
 import { PharmacyBrandImage } from "@/features/pharmacies/components/PharmacyBrandImage";
+import { PharmacyWeeklyHoursForm } from "@/features/pharmacies/components/PharmacyWeeklyHoursForm";
+import { PharmacySpecialHoursForm } from "@/features/pharmacies/components/PharmacySpecialHoursForm";
+import { PharmacyLocationForm } from "@/features/pharmacies/components/PharmacyLocationForm";
 function Workspace({ owner }: { owner: PharmacyOwner }) {
-  const [tab, setTab] = useState<"general" | "images">("general");
+  const [tab, setTab] = useState<
+    "general" | "images" | "hours" | "special" | "location"
+  >("general");
   const query = useGetMyPharmacyCommercialQuery(owner, {
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
@@ -118,6 +124,13 @@ function Workspace({ owner }: { owner: PharmacyOwner }) {
           [
             { key: "general", label: "Información", icon: Store },
             { key: "images", label: "Imagen comercial", icon: ImageIcon },
+            { key: "hours", label: "Horarios", icon: Clock },
+            {
+              key: "special",
+              label: "Horarios especiales",
+              icon: CalendarDays,
+            },
+            { key: "location", label: "Ubicación", icon: MapPin },
           ] as const
         ).map((item) => (
           <button
@@ -144,40 +157,39 @@ function Workspace({ owner }: { owner: PharmacyOwner }) {
       <div hidden={tab !== "images"}>
         <PharmacyBrandingForm owner={owner} pharmacy={pharmacy} />
       </div>
-      <section className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2 font-semibold">
-            <MapPin className="size-4 text-brand-text" />
-            Ubicación
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {pharmacy.address || "Dirección no informada"}
-          </p>
-          {pharmacy.lat !== null && pharmacy.lng !== null && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {pharmacy.lat}, {pharmacy.lng}
-            </p>
-          )}
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2 font-semibold">
-            <Clock className="size-4 text-brand-text" />
-            Horarios y turnos
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {pharmacy.open24Hours
-              ? "Abierta las 24 horas"
-              : `${pharmacy.weeklyHours.length} franjas habituales configuradas`}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Grupo de turno: {pharmacy.shiftCode || "Sin asignar"}
-          </p>
-        </div>
-      </section>
+      <div hidden={tab !== "hours"}>
+        <PharmacyWeeklyHoursForm
+          owner={owner}
+          pharmacy={pharmacy}
+          refresh={async () => {
+            await query.refetch().unwrap();
+          }}
+        />
+      </div>
+      <div hidden={tab !== "special"}>
+        <PharmacySpecialHoursForm
+          owner={owner}
+          pharmacy={pharmacy}
+          refresh={async () => {
+            await query.refetch().unwrap();
+          }}
+        />
+      </div>
+      <div hidden={tab !== "location"}>
+        <PharmacyLocationForm
+          owner={owner}
+          pharmacy={pharmacy}
+          active={tab === "location"}
+          refresh={async () => {
+            await query.refetch().unwrap();
+          }}
+        />
+      </div>
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <Info className="size-4 shrink-0" />
-        La edición de ubicación y horarios se incorporará en la siguiente etapa.
-        El grupo de turnos lo administra MediFind.
+        Grupo de turno: {pharmacy.shiftCode || "Sin asignar"}. Los turnos
+        oficiales los administra MediFind y tienen prioridad sobre los horarios
+        comerciales.
       </p>
     </div>
   );
