@@ -33,10 +33,12 @@ export function ProductDialog({
   owner,
   product,
   close,
+  onCreated,
 }: {
   owner: AdminOwner;
   product?: CatalogProduct;
   close: () => void;
+  onCreated?: (product: CatalogProduct) => void;
 }) {
   const [draft, setDraft] = useState(() => productDraft(product));
   const [category, setCategory] = useState(product?.category ?? null);
@@ -77,9 +79,14 @@ export function ProductDialog({
       return;
     }
     try {
-      await save({ owner, id: product?.id, body: payload }).unwrap();
+      const saved = await save({
+        owner,
+        id: product?.id,
+        body: payload,
+      }).unwrap();
       toast.success(product ? "Producto actualizado" : "Producto creado");
-      close();
+      if (!product && onCreated) onCreated(saved);
+      else close();
     } catch (e) {
       setError(catalogError(e));
     }
@@ -106,8 +113,8 @@ export function ProductDialog({
             <div className="flex items-center gap-3 rounded-xl border border-border p-2">
               <CatalogThumbnail path={product.imageUrl} className="size-16" />
               <span className="text-xs text-muted-foreground">
-                Imagen actual. La edición de galería se incorporará en la
-                siguiente etapa.
+                Imagen actual. Para modificarla, utilizá la acción Imágenes del
+                listado.
               </span>
             </div>
           )}

@@ -1,4 +1,8 @@
-import { FilterBar, FilterField, ResetFiltersButton } from "@/components/common/filters/FilterControls";
+import {
+  FilterBar,
+  FilterField,
+  ResetFiltersButton,
+} from "@/components/common/filters/FilterControls";
 import "@/components/common/filters/filter-controls.css";
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
@@ -34,6 +38,7 @@ import {
 import { ReferencePicker } from "@/features/admin/catalog/ReferencePicker";
 import { CatalogThumbnail } from "@/features/admin/catalog/CatalogThumbnail";
 import { ProductDialog } from "@/features/admin/catalog/CatalogDialogs";
+import { ProductGalleryDialog } from "@/features/admin/catalog/ProductGalleryDialog";
 
 export default function AdminCatalogProductsPage() {
   const owner = useOutletContext<AdminOwner>();
@@ -44,6 +49,7 @@ export default function AdminCatalogProductsPage() {
   const [category, setCategory] = useState<CatalogReference | null>(null);
   const [laboratory, setLaboratory] = useState<CatalogReference | null>(null);
   const [mode, setMode] = useState<{ product?: CatalogProduct } | null>(null);
+  const [gallery, setGallery] = useState<CatalogProduct | null>(null);
   const query = useAdminCatalogProductsQuery(
     {
       owner,
@@ -240,15 +246,26 @@ export default function AdminCatalogProductsPage() {
                       {product.pharmacyCount}
                     </td>
                     <td className="p-3 text-right">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className={outline}
-                        onClick={() => setMode({ product })}
-                      >
-                        <Pencil className="size-4" /> Editar
-                      </Button>
+                      <div className="flex flex-nowrap justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className={outline}
+                          onClick={() => setGallery(product)}
+                        >
+                          <Image className="size-4" /> Imágenes
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className={outline}
+                          onClick={() => setMode({ product })}
+                        >
+                          <Pencil className="size-4" /> Editar
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -279,6 +296,18 @@ export default function AdminCatalogProductsPage() {
           owner={owner}
           product={mode.product}
           close={() => setMode(null)}
+          onCreated={(created) => {
+            setMode(null);
+            setGallery(created);
+          }}
+        />
+      )}
+      {gallery && (
+        <ProductGalleryDialog
+          key={gallery.id}
+          owner={owner}
+          product={gallery}
+          close={() => setGallery(null)}
         />
       )}
     </div>
