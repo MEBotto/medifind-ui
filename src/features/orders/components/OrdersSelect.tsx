@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { useId } from "react";
 import { ChevronDown } from "lucide-react";
 
@@ -19,7 +20,7 @@ export function OrdersSelect<T extends string | number>({
 }: Props<T>) {
   const id = useId();
   return (
-    <div className="flex min-w-0 items-center gap-2 text-sm">
+    <div className="mf-filter-bar flex min-w-0 items-center gap-2 text-sm">
       <label
         htmlFor={id}
         className="hidden whitespace-nowrap text-muted-foreground sm:inline"

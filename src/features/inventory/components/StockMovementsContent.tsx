@@ -1,3 +1,5 @@
+import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
+import "@/components/common/filters/filter-controls.css";
 import { useState } from "react";
 import {
   ArrowDownLeft,
@@ -192,7 +194,7 @@ export function StockMovementsContent({ owner }: { owner: InventoryOwner }) {
         ))}
       </div>
       <section className={cn(surface, "space-y-4 p-4")}>
-        <div className="relative">
+        <div className="mf-filter-bar relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
@@ -206,7 +208,7 @@ export function StockMovementsContent({ owner }: { owner: InventoryOwner }) {
             className="h-11 rounded-xl pl-10 placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
         </div>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="mf-filter-bar mf-filter-row flex flex-wrap items-end gap-3">
           <OrdersSelect
             label="Motivo"
             value={kind}
@@ -255,14 +257,14 @@ export function StockMovementsContent({ owner }: { owner: InventoryOwner }) {
               className="h-10 rounded-xl dark:scheme-dark aria-invalid:border-red-500"
             />
           </label>
-          <Button
+          <ResetFiltersButton
             type="button"
             variant="outline"
             onClick={reset}
             className={control}
           >
             Limpiar filtros
-          </Button>
+          </ResetFiltersButton>
         </div>
         {badRange && (
           <p role="alert" className="text-sm text-destructive">

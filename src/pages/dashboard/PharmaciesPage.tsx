@@ -1,3 +1,5 @@
+import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
+import "@/components/common/filters/filter-controls.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -193,7 +195,7 @@ const PharmaciesPage = () => {
 
       {/* Search and filters */}
       <div
-        className="
+        className="mf-filter-bar 
           space-y-4 rounded-2xl
           border border-slate-200 bg-white
           p-4 shadow-sm sm:p-5
@@ -261,7 +263,7 @@ const PharmaciesPage = () => {
         </div>
 
         {/* Filter buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="mf-filter-bar mf-filter-row flex flex-wrap items-center gap-2">
           {filterOptions.map((filter) => {
             const Icon = filter.icon;
 
@@ -325,7 +327,7 @@ const PharmaciesPage = () => {
           })}
 
           {hasFilters && (
-            <button
+            <ResetFiltersButton
               type="button"
               onClick={handleClearFilters}
               className="
@@ -338,7 +340,7 @@ const PharmaciesPage = () => {
               "
             >
               Limpiar filtros
-            </button>
+            </ResetFiltersButton>
           )}
         </div>
       </div>
@@ -497,7 +499,7 @@ const PharmaciesPage = () => {
                 </div>
 
                 {hasFilters && (
-                  <Button
+                  <ResetFiltersButton
                     type="button"
                     variant="outline"
                     onClick={handleClearFilters}
@@ -512,7 +514,7 @@ const PharmaciesPage = () => {
                     "
                   >
                     Limpiar filtros
-                  </Button>
+                  </ResetFiltersButton>
                 )}
               </div>
             )}

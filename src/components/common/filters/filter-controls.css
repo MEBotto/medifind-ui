@@ -1,0 +1,107 @@
+/* Deliberately scoped: never resize checkboxes, switches, table actions or listbox options. */
+.mf-filter-row {
+  align-items: flex-end;
+}
+.mf-filter-bar {
+  min-width: 0;
+}
+.mf-filter-bar :is(input[data-slot="input"], select):not([popover] *) {
+  height: 2.5rem;
+  min-width: 0;
+  border-radius: 0.75rem;
+  border-color: var(--border);
+  background-color: var(--background);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.dark .mf-filter-bar :is(input[data-slot="input"], select):not([popover] *) {
+  background-color: color-mix(in oklab, var(--input) 30%, var(--background));
+}
+.mf-filter-bar input[data-slot="input"][aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.mf-filter-row
+  > label:has(
+    > input[data-slot="input"],
+    > select,
+    > div > input[data-slot="input"]
+  ),
+.mf-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.mf-filter-row > label > :is(input, select, div) {
+  margin-block: 0;
+}
+.mf-filter-bar div:has(> input[role="combobox"]) {
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  border-color: var(--border);
+  background-color: var(--background);
+}
+.dark .mf-filter-bar div:has(> input[role="combobox"]) {
+  background-color: color-mix(in oklab, var(--input) 30%, var(--background));
+}
+.mf-filter-bar input[role="combobox"] {
+  height: 100%;
+}
+.mf-filter-row > button[data-slot="button"],
+.mf-filter-action,
+.mf-filter-bar button[data-slot="button"][type="submit"] {
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+.mf-filter-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background-color: var(--background);
+  color: var(--foreground);
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.mf-filter-reset:hover {
+  background-color: var(--brand-soft);
+  color: var(--brand-text);
+}
+.mf-filter-reset:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.mf-filter-reset:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.mf-filter-bar > button[data-slot="button"] {
+  height: 2.5rem;
+  border-radius: 0.75rem;
+}
+.mf-filter-row > .mf-filter-reset {
+  margin-top: 0;
+}
+.mf-filter-field > :is(input, select, div) {
+  margin-block: 0;
+}
+.mf-filter-bar :is(input[data-slot="input"], select):focus-visible {
+  border-color: var(--ring);
+}
+.mf-filter-bar input[data-slot="input"][aria-invalid="true"]:focus-visible {
+  border-color: var(--destructive);
+}
+.mf-filter-bar div:has(> input[role="combobox"]):focus-within {
+  border-color: var(--ring);
+}

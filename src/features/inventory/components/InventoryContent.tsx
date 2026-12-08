@@ -1,3 +1,5 @@
+import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
+import "@/components/common/filters/filter-controls.css";
 import { useRef, useState } from "react";
 import {
   AlertCircle,
@@ -632,7 +634,7 @@ export function InventoryContent({
         onStatus={(value) => changeStatus(value, true)}
       />
       <div className={cn(SURFACE, "space-y-3 p-3 sm:p-4")}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="mf-filter-bar mf-filter-row flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-52">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -680,7 +682,7 @@ export function InventoryContent({
         </div>
         <div
           className={cn(
-            "flex flex-wrap items-center gap-3 border-t border-border/60 pt-3",
+            "mf-filter-bar mf-filter-row flex flex-wrap items-center gap-3 border-t border-border/60 pt-3",
             !filtersOpen && "hidden lg:flex",
           )}
         >
@@ -700,7 +702,7 @@ export function InventoryContent({
             }}
           />
           {hasFilters && (
-            <Button
+            <ResetFiltersButton
               type="button"
               variant="ghost"
               size="sm"
@@ -708,7 +710,7 @@ export function InventoryContent({
               className="cursor-pointer gap-1.5 text-brand-text hover:bg-brand-soft hover:text-brand-text"
             >
               <X className="size-4" /> Limpiar filtros
-            </Button>
+            </ResetFiltersButton>
           )}
         </div>
       </div>

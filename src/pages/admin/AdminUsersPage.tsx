@@ -1,3 +1,5 @@
+import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
+import "@/components/common/filters/filter-controls.css";
 import { UserDialog, type Mode } from "@/features/admin/UserDialog";
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch";
 import { useState } from "react";
@@ -71,7 +73,7 @@ export default function AdminUsersPage() {
       />
       <section className={panel}>
         <form
-          className="flex flex-wrap items-end gap-3"
+          className="mf-filter-bar mf-filter-row flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault();
           }}
@@ -119,7 +121,7 @@ export default function AdminUsersPage() {
               <option value="false">Inactivos</option>
             </select>
           </label>
-          <Button
+          <ResetFiltersButton
             type="button"
             variant="outline"
             className={outline}
@@ -131,7 +133,7 @@ export default function AdminUsersPage() {
             }}
           >
             <RotateCcw className="size-4" /> Restablecer filtros
-          </Button>
+          </ResetFiltersButton>
         </form>
         {pharmacyId && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-brand-soft p-3 text-sm text-brand-text">

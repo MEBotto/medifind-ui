@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { useId } from "react";
 
 import {
@@ -99,7 +100,7 @@ export function CatalogResultsToolbar({
       </div>
 
       {/* Sort */}
-      <div className="flex items-center gap-2 text-sm">
+      <div className="mf-filter-bar flex items-center gap-2 text-sm">
         <ArrowDownWideNarrow className="size-4 text-muted-foreground" />
 
         <label

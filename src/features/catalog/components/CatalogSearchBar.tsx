@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { Search, X, LoaderCircle, SlidersHorizontal } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -33,7 +34,7 @@ export function CatalogSearchBar({
 
   return (
     <div
-      className="
+      className="mf-filter-bar 
         flex items-center gap-3
         rounded-2xl border border-slate-200
         bg-white p-3 shadow-sm

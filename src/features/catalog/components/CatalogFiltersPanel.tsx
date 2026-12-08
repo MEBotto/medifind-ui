@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +89,7 @@ function CatalogPriceFilter({
       </p>
 
       <form
-        className="space-y-3"
+        className="mf-filter-bar space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
 
@@ -97,7 +98,7 @@ function CatalogPriceFilter({
           onApply(parsedMin, parsedMax);
         }}
       >
-        <div className="grid grid-cols-2 gap-2">
+        <div className="mf-filter-bar mf-filter-row grid grid-cols-2 gap-2">
           <label className="min-w-0 space-y-1.5">
             <span className="text-xs text-muted-foreground">Desde</span>
 

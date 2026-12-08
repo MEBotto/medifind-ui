@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { useId, useMemo, useState } from "react";
 
 import { Check, ChevronDown, Search, type LucideIcon } from "lucide-react";
@@ -108,7 +109,7 @@ export function CatalogFilterGroup({
       <div id={contentId} hidden={!isOpen}>
         <div className="space-y-3">
           {options.length > 7 && (
-            <div className="relative">
+            <div className="mf-filter-bar relative">
               <Search
                 className="
                   pointer-events-none absolute

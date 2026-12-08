@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { useId } from "react";
 
 import { LayoutGrid, ChevronDown } from "lucide-react";
@@ -23,7 +24,7 @@ export function CatalogPageSizeSelector({
 
   return (
     <div
-      className="
+      className="mf-filter-bar 
         flex shrink-0 items-center
         gap-2 text-sm
       "

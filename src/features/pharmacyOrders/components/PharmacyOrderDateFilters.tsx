@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { useId, type FormEvent } from "react";
 
 import { CalendarDays } from "lucide-react";
@@ -197,7 +198,7 @@ export function PharmacyOrderDateFilters({ value, onChange }: Props) {
 
             input.setCustomValidity("");
           }}
-          className="
+          className="mf-filter-bar 
             space-y-3 rounded-xl
             border border-slate-200
             bg-white p-3

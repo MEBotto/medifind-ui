@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useFloatingCombobox } from "./useFloatingCombobox";
 
 export interface AsyncComboboxPage<T> {
   items: T[];
@@ -68,7 +70,7 @@ function searchError(error: unknown) {
   return "No pudimos consultar los resultados. Intentá nuevamente.";
 }
 
-/** Inline, bounded async listbox. No portal outside the enclosing dialog. */
+/** Floating, bounded async listbox in the native browser top layer. */
 export function AsyncCombobox<T>({
   label,
   value,
@@ -93,6 +95,8 @@ export function AsyncCombobox<T>({
   const labelId = `${id}-label`;
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef<AsyncComboboxRequest<T> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [open, setOpen] = useState(false);
@@ -114,15 +118,15 @@ export function AsyncCombobox<T>({
   const debouncing = visible && eligible && !current;
   const limitReached = items.length >= maxResults;
 
-  function cancelPending() {
+  const cancelPending = useCallback(() => {
     if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
     timeoutRef.current = null;
     const previous = requestRef.current;
     requestRef.current = null;
     previous?.abort();
-  }
+  }, []);
 
-  // Fetch only after typing; never download the catalog on mount/open.
+  // Fetch on open when minChars is zero, otherwise only after typing.
   useEffect(() => {
     if (!visible || !eligible) return;
     let cancelled = false;
@@ -166,17 +170,19 @@ export function AsyncCombobox<T>({
     };
   }, [visible, eligible, term, loadPage, debounceMs, maxResults, retry]);
 
-  function resetSearch() {
+  const resetSearch = useCallback(() => {
     cancelPending();
     setSearch("");
     setResults(null);
     setActiveIndex(-1);
-  }
+  }, [cancelPending]);
 
-  function close() {
+  const close = useCallback(() => {
     resetSearch();
     setOpen(false);
-  }
+  }, [resetSearch]);
+
+  useFloatingCombobox(visible, anchorRef, popupRef, close);
 
   function choose(item: T) {
     if (disabled) return;
@@ -307,6 +313,7 @@ export function AsyncCombobox<T>({
       </label>
       {/* The input itself is the selection control. No second search field. */}
       <div
+        ref={anchorRef}
         className={cn(
           "relative flex min-w-0 items-center gap-1 rounded-xl border border-input bg-white px-3 shadow-sm transition-colors focus-within:border-brand/60 focus-within:ring-2 focus-within:ring-brand/20 dark:bg-slate-900",
           disabled && "opacity-60",
@@ -402,7 +409,13 @@ export function AsyncCombobox<T>({
         </button>
       </div>
       {visible && (
-        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <div
+          ref={popupRef}
+          popover="manual"
+          data-async-combobox-popup
+          className="fixed z-100 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
+          style={{ position: "fixed", inset: "auto", margin: 0, padding: 0 }}
+        >
           <div
             ref={listRef}
             id={listId}
@@ -472,6 +485,7 @@ export function AsyncCombobox<T>({
                   type="button"
                   variant="outline"
                   size="sm"
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={retrySearch}
                   className="cursor-pointer rounded-lg"
                 >
@@ -502,6 +516,7 @@ export function AsyncCombobox<T>({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={loadMore}
                     className="h-8 cursor-pointer text-brand-text"
                   >

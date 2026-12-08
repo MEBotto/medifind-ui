@@ -1,3 +1,5 @@
+import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
+import "@/components/common/filters/filter-controls.css";
 import { useEffect, type RefObject, type ReactNode } from "react";
 
 import { SlidersHorizontal, X, LoaderCircle } from "lucide-react";
@@ -214,7 +216,7 @@ export function OrdersMobileFilters({
         {/* Fixed footer */}
 
         <footer
-          className="
+          className="mf-filter-bar 
             shrink-0 space-y-2
 
             border-t border-border
@@ -253,7 +255,7 @@ export function OrdersMobileFilters({
           </Button>
 
           {hasFilters && (
-            <Button
+            <ResetFiltersButton
               type="button"
               variant="ghost"
               onClick={onReset}
@@ -266,7 +268,7 @@ export function OrdersMobileFilters({
               "
             >
               Limpiar todos los filtros
-            </Button>
+            </ResetFiltersButton>
           )}
         </footer>
       </div>

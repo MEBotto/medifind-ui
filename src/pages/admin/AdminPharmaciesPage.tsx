@@ -1,3 +1,5 @@
+import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
+import "@/components/common/filters/filter-controls.css";
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch";
 import { useState, useId, useRef, type FormEvent } from "react";
 import { Link, useOutletContext } from "react-router-dom";
@@ -224,7 +226,7 @@ export default function AdminPharmaciesPage() {
           onSubmit={(e) => {
             e.preventDefault();
           }}
-          className="flex flex-wrap items-end gap-2"
+          className="mf-filter-bar mf-filter-row flex flex-wrap items-end gap-2"
         >
           <label className="min-w-0 flex-1 basis-52 space-y-1 text-sm font-medium">
             Buscar farmacia
@@ -236,7 +238,7 @@ export default function AdminPharmaciesPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          <Button
+          <ResetFiltersButton
             type="button"
             variant="outline"
             className={outline}
@@ -245,7 +247,7 @@ export default function AdminPharmaciesPage() {
             }}
           >
             <RotateCcw className="size-4" /> Restablecer filtros
-          </Button>
+          </ResetFiltersButton>
         </form>
       </section>
       {q.isError ? (
@@ -430,7 +432,7 @@ function PersonnelDialog({
           <DialogTitle>Personal de la farmacia</DialogTitle>
           <DialogDescription>{pharmacy.name}</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-wrap gap-2">
+        <div className="mf-filter-bar mf-filter-row flex flex-wrap gap-2">
           <Input
             className="min-w-0 flex-1"
             aria-label="Buscar personal"
@@ -438,9 +440,9 @@ function PersonnelDialog({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Button variant="outline" onClick={reset}>
+          <ResetFiltersButton variant="outline" onClick={reset}>
             <RotateCcw className="size-4" /> Restablecer filtros
-          </Button>
+          </ResetFiltersButton>
         </div>
         {q.isError ? (
           <QueryError retry={() => void q.refetch()} />

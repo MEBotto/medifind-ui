@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { useState } from "react";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { Navigate } from "react-router-dom";
@@ -258,7 +259,7 @@ function ReportsContent() {
                 );
               })}
             </div>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end">
+            <div className="mf-filter-bar mf-filter-row grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end">
               <label className="min-w-0 space-y-1.5 text-sm font-medium">
                 <span>Desde</span>
                 <Input

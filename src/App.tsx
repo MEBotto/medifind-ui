@@ -11,6 +11,12 @@ const DashboardLayout = lazy(() => import("@/layouts/DashboardLayout"));
 const AdminLayout = lazy(() => import("@/layouts/AdminLayout"));
 const AdminHome = lazy(() => import("@/pages/admin/AdminHomePage"));
 const AdminUsers = lazy(() => import("@/pages/admin/AdminUsersPage"));
+const AdminCatalogProducts = lazy(
+  () => import("@/pages/admin/AdminCatalogProductsPage"),
+);
+const AdminCatalogReferences = lazy(
+  () => import("@/pages/admin/AdminCatalogReferencesPage"),
+);
 const AdminPharmacies = lazy(() => import("@/pages/admin/AdminPharmaciesPage"));
 const Login = lazy(() => import("@/pages/auth/LoginPage"));
 const Register = lazy(() => import("@/pages/auth/RegisterPage"));
@@ -52,6 +58,28 @@ function App() {
                 <Route path="users" element={<AdminUsers />} />
                 <Route path="account" element={<Account />} />
                 <Route path="pharmacies" element={<AdminPharmacies />} />
+                <Route
+                  path="catalog/products"
+                  element={<AdminCatalogProducts />}
+                />
+                <Route
+                  path="catalog/categories"
+                  element={
+                    <AdminCatalogReferences
+                      key="categories"
+                      kind="categories"
+                    />
+                  }
+                />
+                <Route
+                  path="catalog/laboratories"
+                  element={
+                    <AdminCatalogReferences
+                      key="laboratories"
+                      kind="laboratories"
+                    />
+                  }
+                />
                 <Route path="*" element={<Navigate to="/admin" replace />} />
               </Route>
               <Route path="/dashboard" element={<DashboardLayout />}>

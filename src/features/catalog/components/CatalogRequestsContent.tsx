@@ -1,3 +1,5 @@
+import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
+import "@/components/common/filters/filter-controls.css";
 import { useRef, useState } from "react";
 import {
   AlertCircle,
@@ -341,7 +343,7 @@ export function CatalogRequestsContent({
         })}
       </section>
       <div className={cn(surface, "space-y-3 p-3 sm:p-4")}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="mf-filter-bar mf-filter-row flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-48">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -364,7 +366,7 @@ export function CatalogRequestsContent({
             <ClipboardPlus className="size-4" /> Nueva solicitud
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-3">
+        <div className="mf-filter-bar mf-filter-row flex flex-wrap items-center gap-3 border-t border-border/60 pt-3">
           <OrdersSelect
             label="Estado"
             value={status}
@@ -393,7 +395,7 @@ export function CatalogRequestsContent({
             }}
           />
           {filtered && (
-            <Button
+            <ResetFiltersButton
               type="button"
               variant="ghost"
               size="sm"
@@ -401,7 +403,7 @@ export function CatalogRequestsContent({
               className="cursor-pointer text-brand-text"
             >
               Limpiar filtros
-            </Button>
+            </ResetFiltersButton>
           )}
         </div>
       </div>

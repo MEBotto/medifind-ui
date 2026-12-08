@@ -1,3 +1,4 @@
+import "@/components/common/filters/filter-controls.css";
 import { ArrowDownWideNarrow, PackageSearch, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { OrderSort, OrderStatusFilter } from "../filterOrders";
@@ -68,7 +69,7 @@ export function OrdersResultsToolbar({
           )}
           {fetching && <span className="text-xs">Actualizando...</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="mf-filter-bar flex flex-wrap items-center gap-2">
           <ArrowDownWideNarrow className="size-4 text-muted-foreground" />
           <OrdersSelect
             label="Ordenar por"
