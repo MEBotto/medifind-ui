@@ -5,16 +5,14 @@ import {
   ShoppingBag,
   UserRound,
   LoaderCircle,
+  ShieldCheck,
 } from "lucide-react";
-
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "@/app/hooks";
 import { useLogout } from "@/features/auth/hooks/useLogout";
-
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMyProfile } from "@/features/users/hooks/useMyProfile";
 import { usePrivateImage } from "@/features/media/usePrivateImage";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,29 +21,44 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
 import { Button } from "@/components/ui/button";
-
 import { getRoleLabel } from "@/features/users/utils/getRoleLabel";
+import { cn } from "@/lib/utils";
 
-const menuItemStyles = `
-  cursor-pointer rounded-lg px-3 py-2.5
-  text-slate-700 dark:text-slate-200
-  focus:bg-sky-50 focus:text-[#1679ae]
-  dark:focus:bg-sky-500/10
-  dark:focus:text-[#65c5f5]
-`;
+const menuItemStyles = cn(
+  "cursor-pointer rounded-lg px-3 py-2.5",
+  "transition-colors duration-200",
+  "text-foreground",
+  "hover:bg-brand-soft! hover:text-brand-text!",
+  "focus:bg-brand-soft! focus:text-brand-text!",
+  "data-[highlighted]:bg-brand-soft!",
+  "data-[highlighted]:text-brand-text!",
+  "active:bg-brand/20! active:text-brand-text!",
+  "[&_svg]:text-current!",
+);
 
-const UserMenu = () => {
+const destructiveItemStyles = cn(
+  "cursor-pointer rounded-lg px-3 py-2.5",
+  "transition-colors duration-200",
+  "text-destructive!",
+  "hover:bg-destructive/10!",
+  "focus:bg-destructive/10!",
+  "data-[highlighted]:bg-destructive/10!",
+  "data-[highlighted]:text-destructive!",
+  "active:bg-destructive/20!",
+  "[&_svg]:text-destructive!",
+);
+
+export default function UserMenu() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const session = useAppSelector((state) => state.auth.session);
+  const session = useAppSelector((s) => s.auth.session);
   const { logout, isLoggingOut } = useLogout();
   const { profile } = useMyProfile();
   const avatarSrc = usePrivateImage(profile?.avatarUrl);
 
-  if (!session) {
+  if (!session)
     return (
       <Button
         type="button"
@@ -56,47 +69,28 @@ const UserMenu = () => {
             },
           })
         }
-        className="
-          h-11 gap-2 rounded-xl px-3 sm:px-4 cursor-pointer
-          bg-[#1679ae] text-white
-          hover:bg-[#12658f]
-          dark:bg-[#1679ae]
-          dark:hover:bg-[#12658f]
-          shadow-sm transition-colors
-        "
+        className="gap-2 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90!"
       >
         <LogIn className="size-4" />
-
-        <span className="hidden sm:inline">Iniciar sesión</span>
-
-        <span className="sm:hidden">Ingresar</span>
+        Iniciar sesión
       </Button>
     );
-  }
 
   const user = profile ?? session.user;
+  const admin = session.user.role === "ADMIN";
 
-  const initials = user.username.trim().slice(0, 2).toUpperCase() || "U";
-
-  const roleLabel = getRoleLabel(user.role);
-
-  const userAvatar = (
+  const avatar = (
     <Avatar className="size-10 border border-sky-200 dark:border-sky-800">
       {avatarSrc && (
         <AvatarImage
           key={avatarSrc}
           src={avatarSrc}
-          alt={"Avatar de " + user.username}
+          alt={`Avatar de ${user.username}`}
         />
       )}
-      <AvatarFallback
-        className="
-          bg-sky-100 text-[#1679ae]
-          text-sm font-semibold
-          dark:bg-sky-950 dark:text-[#65c5f5]
-        "
-      >
-        {initials}
+
+      <AvatarFallback className="bg-brand-soft text-brand-text">
+        {user.username.trim().slice(0, 2).toUpperCase() || "U"}
       </AvatarFallback>
     </Avatar>
   );
@@ -107,101 +101,96 @@ const UserMenu = () => {
         <button
           type="button"
           aria-label="Abrir menú de usuario"
-          className="
-            flex items-center gap-3
-            rounded-xl p-1.5 sm:pr-3
-            cursor-pointer outline-none
-            transition-colors
-            hover:bg-slate-100
-            dark:hover:bg-slate-800
-            data-[state=open]:bg-slate-100
-            dark:data-[state=open]:bg-slate-800
-            focus-visible:ring-2
-            focus-visible:ring-sky-500/50
-          "
+          className={cn(
+            "flex cursor-pointer items-center gap-3 rounded-xl p-1.5",
+            "select-none outline-none transition-colors duration-200",
+            "hover:bg-brand-soft",
+            "active:bg-brand/20",
+            "data-[state=open]:bg-brand-soft",
+            "focus-visible:ring-2 focus-visible:ring-brand/40",
+          )}
         >
-          {userAvatar}
+          {avatar}
 
           <div className="hidden min-w-0 text-left md:block">
-            <p
-              className="
-                max-w-32 truncate text-sm font-semibold
-                text-slate-800 dark:text-slate-100
-              "
-            >
+            <p className="max-w-32 truncate text-sm font-semibold">
               {user.username}
             </p>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {roleLabel}
+            <p className="text-xs text-muted-foreground">
+              {getRoleLabel(user.role)}
             </p>
           </div>
 
-          <ChevronDown
-            className="
-              hidden size-4 text-slate-400 sm:block
-            "
-          />
+          <ChevronDown className="size-4 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="end"
         sideOffset={12}
-        className="
-          z-60 w-64 rounded-2xl p-2
-          border-slate-200 bg-white shadow-xl
-          dark:border-slate-700 dark:bg-slate-900
-        "
+        className="z-60 w-64 rounded-2xl p-2"
       >
         <DropdownMenuLabel className="p-3">
           <div className="flex items-center gap-3">
-            {userAvatar}
+            {avatar}
 
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold text-slate-900 dark:text-white">
-                {user.username}
-              </p>
+              <p className="truncate font-semibold">{user.username}</p>
 
-              <p className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs font-normal text-muted-foreground">
                 {user.email}
               </p>
 
-              <p className="mt-1 text-xs text-[#1679ae] dark:text-[#65c5f5]">
-                {roleLabel}
+              <p className="text-xs text-brand-text">
+                {getRoleLabel(user.role)}
               </p>
             </div>
           </div>
         </DropdownMenuLabel>
 
-        <DropdownMenuSeparator className="bg-slate-200 dark:bg-slate-700" />
+        <DropdownMenuSeparator />
 
         <DropdownMenuItem
           className={menuItemStyles}
-          onSelect={() => navigate("/dashboard/account")}
+          onSelect={() =>
+            navigate(admin ? "/admin/account" : "/dashboard/account")
+          }
         >
           <UserRound className="size-4" />
           Mi cuenta
         </DropdownMenuItem>
 
-        <DropdownMenuItem
-          className={menuItemStyles}
-          onSelect={() => navigate("/dashboard/orders")}
-        >
-          <ShoppingBag className="size-4" />
-          Mis pedidos
-        </DropdownMenuItem>
+        {admin && (
+          <DropdownMenuItem
+            className={menuItemStyles}
+            onSelect={() => navigate("/admin")}
+          >
+            <ShieldCheck className="size-4" />
+            Panel administrativo
+          </DropdownMenuItem>
+        )}
 
-        <DropdownMenuSeparator className="bg-slate-200 dark:bg-slate-700" />
+        {session.user.role === "CUSTOMER" && (
+          <DropdownMenuItem
+            className={menuItemStyles}
+            onSelect={() => navigate("/dashboard/orders")}
+          >
+            <ShoppingBag className="size-4" />
+            Mis pedidos
+          </DropdownMenuItem>
+        )}
+
+        <DropdownMenuSeparator />
 
         <DropdownMenuItem
           variant="destructive"
+          className={destructiveItemStyles}
           disabled={isLoggingOut}
-          onSelect={(event) => {
-            event.preventDefault();
+          onSelect={(e) => {
+            e.preventDefault();
             void logout();
           }}
-          className="cursor-pointer rounded-lg px-3 py-2.5"
         >
           {isLoggingOut ? (
             <LoaderCircle className="size-4 animate-spin" />
@@ -209,11 +198,9 @@ const UserMenu = () => {
             <LogOut className="size-4" />
           )}
 
-          {isLoggingOut ? "Cerrando sesión..." : "Cerrar sesión"}
+          {isLoggingOut ? "Cerrando sesión…" : "Cerrar sesión"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
-};
-
-export default UserMenu;
+}

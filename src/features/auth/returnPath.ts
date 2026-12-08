@@ -1,4 +1,6 @@
 export function returnPath(state: unknown): string {
   const from = (state as { from?: unknown } | null)?.from;
-  return typeof from === "string" && (from === "/dashboard" || from.startsWith("/dashboard/")) && !/[\\\r\n]/.test(from) ? from : "/dashboard";
+  if (typeof from !== "string" || /[\\\r\n]/.test(from)) return "/dashboard";
+  const allowed = /^(?:\/dashboard|\/admin)(?:\/|\?|#|$)/.test(from);
+  return allowed ? from : "/dashboard";
 }

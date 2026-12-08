@@ -125,9 +125,12 @@ export default function LoginForm({
       return;
     }
 
-    navigate(returnPath(location.state), {
-      replace: true,
-    });
+    navigate(
+      session.user.role === "ADMIN" ? "/admin" : returnPath(location.state),
+      {
+        replace: true,
+      },
+    );
   };
 
   const handleCreateAccount = () => {

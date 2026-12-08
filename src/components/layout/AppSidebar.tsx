@@ -10,10 +10,8 @@ import {
   SidebarFooter,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-
 import MediFindLogo from "@/components/branding/MediFindLogo";
 import { useSidebar } from "@/components/ui/sidebar-context";
-
 import {
   Home,
   User,
@@ -28,319 +26,153 @@ import {
   ClipboardList,
   ChartNoAxesCombined,
   Hospital,
+  ShieldCheck,
 } from "lucide-react";
-
 import { useAppSelector } from "@/app/hooks";
 import { useLogout } from "@/features/auth/hooks/useLogout";
-
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-
 import { cn } from "@/lib/utils";
-
-const sidebarItems = [
-  {
-    icon: Home,
-    label: "Inicio",
-    href: "/dashboard",
-  },
-  {
-    icon: Pill,
-    label: "Productos",
-    href: "/dashboard/products",
-  },
-  {
-    icon: Store,
-    label: "Farmacias",
-    href: "/dashboard/pharmacies",
-  },
-  {
-    icon: ShoppingCart,
-    label: "Carrito",
-    href: "/dashboard/cart",
-  },
-  {
-    icon: ShoppingBag,
-    label: "Mis pedidos",
-    href: "/dashboard/orders",
-  },
+const items = [
+  { icon: Home, label: "Inicio", href: "/dashboard" },
+  { icon: Pill, label: "Productos", href: "/dashboard/products" },
+  { icon: Store, label: "Farmacias", href: "/dashboard/pharmacies" },
+  { icon: ShoppingCart, label: "Carrito", href: "/dashboard/cart" },
+  { icon: ShoppingBag, label: "Mis pedidos", href: "/dashboard/orders" },
   {
     icon: ClipboardList,
     label: "Gestión de pedidos",
     href: "/dashboard/pharmacy-orders",
   },
-  {
-    icon: Box,
-    label: "Mis productos",
-    href: "/dashboard/my_products",
-  },
-  {
-    icon: ChartNoAxesCombined,
-    label: "Informes",
-    href: "/dashboard/reports",
-  },
-  {
-    icon: Hospital,
-    label: "Mi farmacia",
-    href: "/dashboard/my-pharmacy",
-  },
-  {
-    icon: User,
-    label: "Mi cuenta",
-    href: "/dashboard/account",
-  },
+  { icon: Box, label: "Mis productos", href: "/dashboard/my_products" },
+  { icon: ChartNoAxesCombined, label: "Informes", href: "/dashboard/reports" },
+  { icon: Hospital, label: "Mi farmacia", href: "/dashboard/my-pharmacy" },
+  { icon: User, label: "Mi cuenta", href: "/dashboard/account" },
+  { icon: ShieldCheck, label: "Panel administrativo", href: "/admin" },
 ];
-
-const menuButtonStyles = cn(
-  "relative h-14 gap-4 px-3.5 rounded-lg",
-  "transition-colors duration-200",
-  "group-data-[collapsible=icon]:size-14!",
-  "group-data-[collapsible=icon]:p-3.5!",
-);
-
-const menuLabelStyles = cn(
-  "whitespace-nowrap text-base",
-  "transition-opacity duration-150",
-  "group-data-[collapsible=icon]:opacity-0",
-);
-
-const AppSidebar = () => {
-  const navigate = useNavigate();
-
+const buttonStyles =
+  "relative h-14 gap-4 rounded-lg px-3.5 group-data-[collapsible=icon]:size-14! group-data-[collapsible=icon]:p-3.5!";
+const labelStyles =
+  "whitespace-nowrap text-base group-data-[collapsible=icon]:opacity-0";
+export default function AppSidebar() {
+  const session = useAppSelector((s) => s.auth.session);
+  const role = session?.user.role;
   const { logout, isLoggingOut } = useLogout();
-
-  const session = useAppSelector((state) => state.auth.session);
-
-  const staff = ["ADMIN", "PHARMACIST"].includes(session?.user.role ?? "");
-
+  const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
-
   const { setOpen, isMobile, setOpenMobile } = useSidebar();
-
-  const handleMouseEnter = () => {
-    if (!isMobile) setOpen(true);
+  const closeMobile = () => {
+    if (isMobile) setOpenMobile(false);
   };
-
-  const handleMouseLeave = () => {
-    if (!isMobile) setOpen(false);
-  };
-
-  const handleNavigation = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    handleNavigation();
-    await logout();
-  };
-
-  const handleLogin = () => {
-    handleNavigation();
-
-    navigate("/login", {
-      state: {
-        from: pathname + search + hash,
-      },
-    });
-  };
-
-  const isRouteActive = (href: string) => {
-    if (href === "/dashboard") {
-      return pathname === href || pathname === `${href}/`;
-    }
-
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
-
-  const visibleItems = sidebarItems.filter((item) => {
-    const role = session?.user.role;
-
+  const visible = items.filter((item) => {
     switch (item.href) {
+      case "/admin":
+        return role === "ADMIN";
       case "/dashboard/cart":
         return !session || role === "CUSTOMER";
-
       case "/dashboard/orders":
         return role === "CUSTOMER";
-
       case "/dashboard/pharmacy-orders":
-      case "/dashboard/my-pharmacy":
-        return role === "PHARMACIST";
-
       case "/dashboard/my_products":
       case "/dashboard/reports":
-        return staff;
-
+      case "/dashboard/my-pharmacy":
+        return role === "PHARMACIST";
       case "/dashboard/account":
-        return Boolean(session);
-
+        return Boolean(session) && role !== "ADMIN";
       default:
         return true;
     }
   });
-
   return (
     <Sidebar
       collapsible="icon"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={() => {
+        if (!isMobile) setOpen(true);
+      }}
+      onMouseLeave={() => {
+        if (!isMobile) setOpen(false);
+      }}
       className="z-50 group-data-[state=expanded]:shadow-xl"
     >
-      {/* Logo */}
-      <SidebarHeader
-        className="
-          h-20 shrink-0 justify-center
-          overflow-hidden p-0
-          border-b border-sidebar-border
-        "
-      >
+      <SidebarHeader className="h-20 shrink-0 justify-center overflow-hidden border-b border-sidebar-border p-0">
         <Link
           to="/dashboard"
-          onClick={handleNavigation}
+          onClick={closeMobile}
           aria-label="Ir al inicio de MediFind"
-          title="Ir al inicio"
-          className="
-            flex h-full w-full items-center
-            px-4 overflow-hidden cursor-pointer
-
-            focus-visible:outline-none
-            focus-visible:ring-2
-            focus-visible:ring-inset
-            focus-visible:ring-[#2b9ad5]/50
-          "
+          className="flex h-full w-full items-center overflow-hidden px-4"
         >
-          <MediFindLogo
-            className="
-              h-10
-              w-[200px]
-              shrink-0
-              overflow-visible
-
-              [&>text]:translate-x-[46px]
-              [&>text]:transition-all
-              [&>text]:duration-250
-              [&>text]:ease-in-out
-
-              group-data-[collapsible=icon]:[&>text]:translate-x-0
-              group-data-[collapsible=icon]:[&>text]:opacity-0
-            "
-          />
+          <MediFindLogo className="h-10 w-[200px] shrink-0 overflow-visible [&>text]:translate-x-[46px] group-data-[collapsible=icon]:[&>text]:translate-x-0 group-data-[collapsible=icon]:[&>text]:opacity-0" />
         </Link>
       </SidebarHeader>
-
-      {/* Navigation */}
       <SidebarContent className="overflow-x-hidden">
         <SidebarGroup className="p-2">
           <SidebarGroupContent>
             <SidebarMenu className="gap-2">
-              {visibleItems.map((item) => {
-                const isActive = isRouteActive(item.href);
-
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                      aria-label={item.label}
-                      className={cn(
-                        menuButtonStyles,
-
-                        // Default
-                        "text-sidebar-foreground",
-
-                        // Hover
-                        "hover:bg-[#2b9ad5]/10!",
-                        "hover:text-[#2b9ad5]!",
-
-                        // Click
-                        "active:bg-[#2b9ad5]/20!",
-                        "active:text-[#2b9ad5]!",
-
-                        // Selected route
-                        "data-[active=true]:bg-[#2b9ad5]/15!",
-                        "data-[active=true]:text-[#1679ae]!",
-                        "data-[active=true]:font-semibold",
-
-                        // Selected route hover
-                        "data-[active=true]:hover:bg-[#2b9ad5]/20!",
-
-                        // Dark mode
-                        "dark:data-[active=true]:text-[#65c5f5]!",
-
-                        // Active indicator
-                        "before:absolute",
-                        "before:left-0",
-                        "before:top-1/2",
-                        "before:-translate-y-1/2",
-                        "before:h-8",
-                        "before:w-1",
-                        "before:rounded-r-full",
-                        "before:bg-[#2b9ad5]",
-                        "before:transition-opacity",
-                        "before:duration-200",
-                        "before:opacity-0",
-                        "data-[active=true]:before:opacity-100",
-                      )}
+              {visible.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={
+                      pathname === item.href ||
+                      (item.href !== "/dashboard" &&
+                        pathname.startsWith(`${item.href}/`))
+                    }
+                    aria-label={item.label}
+                    className={cn(
+                      buttonStyles,
+                      "transition-colors duration-200",
+                      "hover:bg-brand-soft! hover:text-brand-text!",
+                      "active:bg-[#2b9ad5]/20! active:text-[#2b9ad5]!",
+                      "data-[active=true]:bg-brand-soft!",
+                      "data-[active=true]:text-brand-text!",
+                      "data-[active=true]:font-semibold",
+                      "focus-visible:ring-[#2b9ad5]/50",
+                    )}
+                  >
+                    <NavLink
+                      to={item.href}
+                      end={item.href === "/dashboard"}
+                      onClick={closeMobile}
                     >
-                      <NavLink
-                        to={item.href}
-                        end={item.href === "/dashboard"}
-                        onClick={handleNavigation}
-                      >
-                        <item.icon className="size-7! shrink-0 text-[#2b9ad5]" />
-
-                        <span className={menuLabelStyles}>{item.label}</span>
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+                      <item.icon className="size-7! shrink-0 text-[#2b9ad5]" />
+                      <span className={labelStyles}>{item.label}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-
-      {/* Authentication */}
       <SidebarFooter className="p-2">
         <SidebarSeparator className="mx-0 mb-1" />
-
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               disabled={isLoggingOut}
-              onClick={session ? handleLogout : handleLogin}
               aria-label={session ? "Cerrar sesión" : "Iniciar sesión"}
               className={cn(
-                menuButtonStyles,
-
-                session
-                  ? [
-                      "text-destructive",
-                      "hover:bg-destructive/10!",
-                      "hover:text-destructive!",
-                      "active:bg-destructive/20!",
-                      "active:text-destructive!",
-                    ]
-                  : [
-                      "text-[#2b9ad5]",
-                      "hover:bg-[#2b9ad5]/10!",
-                      "hover:text-[#2b9ad5]!",
-                      "active:bg-[#2b9ad5]/20!",
-                      "active:text-[#2b9ad5]!",
-                    ],
+                buttonStyles,
+                session ? "text-destructive" : "text-brand-text",
               )}
+              onClick={() => {
+                closeMobile();
+                if (session) void logout();
+                else
+                  navigate("/login", {
+                    state: { from: pathname + search + hash },
+                  });
+              }}
             >
               {isLoggingOut ? (
-                <LoaderCircle className="size-7! shrink-0 animate-spin text-destructive" />
+                <LoaderCircle className="size-7! animate-spin" />
               ) : session ? (
-                <LogOut className="size-7! shrink-0 text-destructive" />
+                <LogOut className="size-7!" />
               ) : (
-                <LogIn className="size-7! shrink-0 text-[#2b9ad5]" />
+                <LogIn className="size-7!" />
               )}
-
-              <span className={menuLabelStyles}>
+              <span className={labelStyles}>
                 {isLoggingOut
-                  ? "Cerrando sesión..."
+                  ? "Cerrando sesión…"
                   : session
                     ? "Cerrar sesión"
                     : "Iniciar sesión"}
@@ -351,6 +183,4 @@ const AppSidebar = () => {
       </SidebarFooter>
     </Sidebar>
   );
-};
-
-export default AppSidebar;
+}
