@@ -11,6 +11,9 @@ const DashboardLayout = lazy(() => import("@/layouts/DashboardLayout"));
 const AdminLayout = lazy(() => import("@/layouts/AdminLayout"));
 const AdminHome = lazy(() => import("@/pages/admin/AdminHomePage"));
 const AdminUsers = lazy(() => import("@/pages/admin/AdminUsersPage"));
+const AdminCatalogRequests = lazy(
+  () => import("@/pages/admin/AdminCatalogRequestsPage"),
+);
 const AdminCatalogProducts = lazy(
   () => import("@/pages/admin/AdminCatalogProductsPage"),
 );
@@ -79,6 +82,10 @@ function App() {
                       kind="laboratories"
                     />
                   }
+                />
+                <Route
+                  path="catalog/requests"
+                  element={<AdminCatalogRequests />}
                 />
                 <Route path="*" element={<Navigate to="/admin" replace />} />
               </Route>

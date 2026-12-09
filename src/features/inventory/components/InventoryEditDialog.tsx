@@ -34,6 +34,7 @@ import {
 interface Props {
   owner: InventoryOwner;
   listing?: InventoryListing;
+  initialProduct?: InventoryProduct;
   onClose: () => void;
   onRequestProduct?: () => void;
   onSaved: () => Promise<void>;
@@ -75,6 +76,7 @@ function getErrorMessage(error: unknown, editing: boolean) {
 export function InventoryEditDialog({
   owner,
   listing,
+  initialProduct,
   onClose,
   onRequestProduct,
   onSaved,
@@ -82,7 +84,7 @@ export function InventoryEditDialog({
 }: Props) {
   const editing = Boolean(listing);
   const [product, setProduct] = useState<InventoryProduct | null>(
-    listing?.product ?? null,
+    listing?.product ?? initialProduct ?? null,
   );
   const [quantity, setQuantity] = useState(String(listing?.quantity ?? 0));
   const [threshold, setThreshold] = useState(

@@ -1,3 +1,4 @@
+import type { InventoryProduct } from "@/features/inventory/inventoryApi";
 import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
 import "@/components/common/filters/filter-controls.css";
 import { useRef, useState } from "react";
@@ -557,7 +558,7 @@ function InventoryPagination({
 }
 
 type Editor =
-  | { kind: "add" }
+  | { kind: "add"; initialProduct?: InventoryProduct }
   | { kind: "edit"; listing: InventoryListing }
   | { kind: "stock"; listing: InventoryListing }
   | { kind: "images"; listing: InventoryListing };
@@ -565,16 +566,22 @@ type Editor =
 export function InventoryContent({
   owner,
   onRequestProduct,
+  initialProduct,
+  onInitialProductConsumed,
 }: {
   owner: InventoryOwner;
   onRequestProduct?: () => void;
+  initialProduct?: InventoryProduct | null;
+  onInitialProductConsumed?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<InventoryStatus>("all");
   const [sort, setSort] = useState<InventorySort>("recent");
   const [requestedPage, setRequestedPage] = useState(1);
   const [limit, setLimit] = useState(6);
-  const [editor, setEditor] = useState<Editor | null>(null);
+  const [editor, setEditor] = useState<Editor | null>(() =>
+    initialProduct ? { kind: "add", initialProduct } : null,
+  );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const busy = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -622,7 +629,10 @@ export function InventoryContent({
     await query.refetch().unwrap();
   }
   function closeEditor() {
-    if (!busy.current) setEditor(null);
+    if (!busy.current) {
+      setEditor(null);
+      onInitialProductConsumed?.();
+    }
   }
 
   return (
@@ -874,6 +884,9 @@ export function InventoryContent({
               key={editor.kind === "edit" ? editor.listing.id : "add"}
               owner={owner}
               listing={editor.kind === "edit" ? editor.listing : undefined}
+              initialProduct={
+                editor.kind === "add" ? editor.initialProduct : undefined
+              }
               onClose={closeEditor}
               onRequestProduct={
                 onRequestProduct

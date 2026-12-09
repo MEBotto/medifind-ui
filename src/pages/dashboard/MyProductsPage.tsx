@@ -1,3 +1,4 @@
+import type { InventoryProduct } from "@/features/inventory/inventoryApi";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -28,7 +29,11 @@ function InventoryWorkspace({ owner }: { owner: InventoryOwner }) {
   const [requestType, setRequestType] = useState<CatalogRequestType | null>(
     null,
   );
+  const [initialProduct, setInitialProduct] = useState<InventoryProduct | null>(
+    null,
+  );
   function openRequest(type: CatalogRequestType) {
+    setInitialProduct(null);
     setTab("requests");
     setRequestType(type);
   }
@@ -53,7 +58,10 @@ function InventoryWorkspace({ owner }: { owner: InventoryOwner }) {
             key={item.value}
             type="button"
             aria-pressed={tab === item.value}
-            onClick={() => setTab(item.value)}
+            onClick={() => {
+              if (item.value !== tab) setInitialProduct(null);
+              setTab(item.value);
+            }}
             className={cn(
               "flex cursor-pointer items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
               tab === item.value
@@ -70,6 +78,8 @@ function InventoryWorkspace({ owner }: { owner: InventoryOwner }) {
         <InventoryContent
           owner={owner}
           onRequestProduct={() => openRequest("PRODUCT")}
+          initialProduct={initialProduct}
+          onInitialProductConsumed={() => setInitialProduct(null)}
         />
       ) : tab === "movements" ? (
         <StockMovementsContent owner={owner} />
@@ -79,6 +89,11 @@ function InventoryWorkspace({ owner }: { owner: InventoryOwner }) {
           requestType={requestType}
           onRequest={openRequest}
           onClose={() => setRequestType(null)}
+          onUseExisting={(product) => {
+            setInitialProduct(product);
+            setRequestType(null);
+            setTab("inventory");
+          }}
         />
       )}
     </div>

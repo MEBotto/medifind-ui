@@ -1,3 +1,8 @@
+import { CatalogSuggestions } from "./CatalogSuggestions";
+import { suggestionInput } from "../suggestionInput";
+import type { CatalogSuggestion } from "../catalogSuggestionsApi";
+import { catalogApi } from "../catalogApi";
+import type { InventoryProduct } from "@/features/inventory/inventoryApi";
 import { useId, useRef, useState, type FormEvent } from "react";
 import {
   ClipboardPlus,
@@ -70,12 +75,14 @@ export function CatalogRequestDialog({
   onClose,
   onBusyChange,
   onSaved,
+  onUseExisting,
 }: {
   owner: InventoryOwner;
   initialType: CatalogRequestType;
   onClose: () => void;
   onBusyChange: (busy: boolean) => void;
   onSaved: () => Promise<void>;
+  onUseExisting?: (product: InventoryProduct) => void;
 }) {
   const id = useId();
   const [type, setType] = useState(
@@ -125,7 +132,9 @@ export function CatalogRequestDialog({
       errors.description = "La descripción no puede superar 2000 caracteres.";
   }
   const invalidFields = fieldOrder.filter((field) => Boolean(errors[field]));
-  const disabled = busy || uncertain;
+  const [loadExisting, loadingExisting] =
+    catalogApi.useLazyGetCatalogProductQuery();
+  const disabled = busy || uncertain || loadingExisting.isFetching;
   function touch(field: Field) {
     setTouched((previous) => ({ ...previous, [field]: true }));
   }
@@ -173,6 +182,39 @@ export function CatalogRequestDialog({
     setError("");
     setTouched({});
     setAttempted(false);
+  }
+  async function chooseExistingProduct(candidate: CatalogSuggestion) {
+    if (
+      disabled ||
+      pending.current ||
+      !onUseExisting ||
+      !currentSession() ||
+      candidate.conflicts.length
+    )
+      return;
+    if (
+      !window.confirm(
+        "¿Usar este producto existente? Se descartarán los datos e imágenes de esta solicitud sin enviar.",
+      )
+    )
+      return;
+    pending.current = true;
+    setBusy(true);
+    onBusyChange(true);
+    setError("");
+    try {
+      const existing = await loadExisting(candidate.id, false).unwrap();
+      if (currentSession()) onUseExisting(existing);
+    } catch {
+      if (currentSession())
+        setError(
+          "No se pudo abrir el producto existente. Buscalo desde Inventario o continuá revisando la solicitud.",
+        );
+    } finally {
+      pending.current = false;
+      setBusy(false);
+      onBusyChange(false);
+    }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -525,6 +567,33 @@ export function CatalogRequestDialog({
               </div>
             </>
           )}
+          <CatalogSuggestions
+            owner={{
+              userId: owner.userId,
+              generation: owner.generation,
+              role: "PHARMACIST",
+            }}
+            input={suggestionInput(type, {
+              name,
+              barcode,
+              dose,
+              unit,
+              presentation,
+              laboratoryId: laboratory?.id,
+            })}
+            disabled={disabled}
+            onSelect={
+              product && onUseExisting
+                ? (candidate) => void chooseExistingProduct(candidate)
+                : undefined
+            }
+            actionLabel="Usar producto existente"
+            hint={
+              product
+                ? "Si es el mismo producto, agregalo a tu inventario sin solicitar otro registro. Compará dosis, unidad y presentación."
+                : "Si el registro ya existe, no hace falta solicitar su alta: podés seleccionarlo al cargar un producto."
+            }
+          />
           {product && (
             <ProductImageDraftGallery
               files={files}

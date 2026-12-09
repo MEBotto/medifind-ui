@@ -1,3 +1,4 @@
+import type { InventoryProduct } from "@/features/inventory/inventoryApi";
 import { ResetFiltersButton } from "@/components/common/filters/FilterControls";
 import "@/components/common/filters/filter-controls.css";
 import { useRef, useState } from "react";
@@ -246,11 +247,13 @@ export function CatalogRequestsContent({
   requestType,
   onRequest,
   onClose,
+  onUseExisting,
 }: {
   owner: InventoryOwner;
   requestType: CatalogRequestType | null;
   onRequest: (type: CatalogRequestType) => void;
   onClose: () => void;
+  onUseExisting?: (product: InventoryProduct) => void;
 }) {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [type, setType] = useState<TypeFilter>("all");
@@ -591,6 +594,7 @@ export function CatalogRequestsContent({
             key={requestType}
             owner={owner}
             initialType={requestType}
+            onUseExisting={onUseExisting}
             onClose={close}
             onBusyChange={(value) => {
               busy.current = value;

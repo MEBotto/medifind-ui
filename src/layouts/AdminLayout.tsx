@@ -1,6 +1,7 @@
 import { Navigate, NavLink, Outlet, useLocation, Link } from "react-router-dom";
 import {
   Building2,
+  ClipboardList,
   FlaskConical,
   Tags,
   Package,
@@ -27,6 +28,7 @@ const menu = [
     title: "Laboratorios",
     icon: FlaskConical,
   },
+  { to: "/admin/catalog/requests", title: "Solicitudes", icon: ClipboardList },
   { to: "/admin/account", title: "Mi cuenta", icon: UserRound },
 ];
 export default function AdminLayout() {
