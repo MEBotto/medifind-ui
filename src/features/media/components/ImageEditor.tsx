@@ -11,6 +11,7 @@ import { ImageCropPreview } from "./ImageCropPreview";
 import { ImageCropControls } from "./ImageCropControls";
 
 interface ImageEditorProps {
+  sourceFile?: File;
   category: ImageCategory;
 
   onSave: (file: Blob) => Promise<void>;
@@ -20,6 +21,7 @@ interface ImageEditorProps {
 }
 
 export function ImageEditor({
+  sourceFile,
   category,
   onSave,
   onCancel,
@@ -48,6 +50,17 @@ export function ImageEditor({
       >
         {/* Image selection */}
 
+        {!editor.image && sourceFile && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={blocked}
+            onClick={() => void editor.choose(sourceFile)}
+            className="w-full rounded-xl"
+          >
+            Usar imagen actual
+          </Button>
+        )}
         {!editor.image && (
           <ImageFileInput
             onChoose={(file) => void editor.choose(file)}

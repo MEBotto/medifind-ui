@@ -19,6 +19,12 @@ export type AdminRequestFilters = {
   sort: "newest" | "oldest";
 };
 export type ProposalImage = { id: string; position: number; imageUrl: string };
+import type { ReviewImageSelection } from "./reviewImageDraft";
+type AdminReview =
+  | (Extract<Review, { decision: "APPROVE" }> & {
+      imageSelection?: ReviewImageSelection;
+    })
+  | Exclude<Review, { decision: "APPROVE" }>;
 
 export const adminRequestsApi = baseApi
   .enhanceEndpoints({
@@ -60,7 +66,7 @@ export const adminRequestsApi = baseApi
       }),
       adminReviewRequest: builder.mutation<
         CatalogRequest,
-        { owner: AdminOwner; id: string; body: Review }
+        { owner: AdminOwner; id: string; body: AdminReview }
       >({
         query: ({ owner, id, body }) => ({
           url: `/catalog-requests/${encodeURIComponent(id)}/review`,

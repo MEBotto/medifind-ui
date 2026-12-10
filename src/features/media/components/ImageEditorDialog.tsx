@@ -15,6 +15,7 @@ import type { ImageCategory } from "../imagePresets";
 import { ImageEditor } from "./ImageEditor";
 
 interface ImageEditorDialogProps {
+  sourceFile?: File;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 
@@ -27,6 +28,7 @@ interface ImageEditorDialogProps {
 }
 
 export function ImageEditorDialog({
+  sourceFile,
   open,
   onOpenChange,
   category,
@@ -119,6 +121,7 @@ export function ImageEditorDialog({
 
         {open && (
           <ImageEditor
+            sourceFile={sourceFile}
             category={category}
             disabled={blocked}
             onCancel={() => onOpenChange(false)}

@@ -15,7 +15,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { usePrivateImage } from "@/features/media/usePrivateImage";
+import { ReviewImageGallery } from "./ReviewImageGallery";
+import {
+  initialImageDraft,
+  prepareReviewImages,
+  type ReviewImageDraft,
+} from "./reviewImageDraft";
+import { useStageReviewImageMutation } from "./reviewImageApi";
 import { CatalogReviewDetails } from "@/features/catalog/components/CatalogReviewDetails";
 import type { CatalogRequest } from "@/features/catalog/catalogRequestsApi";
 import { control, outline, primary } from "@/features/admin/AdminShared";
@@ -65,68 +71,6 @@ function Field({
     </div>
   );
 }
-function ProposedImage({ path, index }: { path: string; index: number }) {
-  const src = usePrivateImage(path);
-  return (
-    <div className="min-w-0 space-y-1">
-      <div className="aspect-square overflow-hidden rounded-xl border border-border bg-white">
-        {src ? (
-          <img
-            src={src}
-            alt={`Imagen propuesta ${index + 1}`}
-            className="size-full object-contain"
-          />
-        ) : (
-          <p className="grid size-full place-items-center p-2 text-center text-xs text-slate-600">
-            Vista previa no disponible o cargando
-          </p>
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground">Imagen {index + 1}</p>
-    </div>
-  );
-}
-function ProposedGallery({
-  owner,
-  request,
-}: {
-  owner: AdminOwner;
-  request: CatalogRequest;
-}) {
-  const query = useAdminRequestImagesQuery(
-    { owner, id: request.id },
-    { refetchOnMountOrArgChange: true },
-  );
-  return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold">Imágenes propuestas</h3>
-      {query.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          No se pudieron consultar las imágenes.{" "}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => void query.refetch()}
-          >
-            Reintentar
-          </button>
-        </p>
-      ) : !query.currentData ? (
-        <p className="text-sm text-muted-foreground">Consultando imágenes…</p>
-      ) : !query.currentData.length ? (
-        <p className="text-sm text-muted-foreground">
-          No se adjuntaron imágenes.
-        </p>
-      ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {query.currentData.map((image, index) => (
-            <ProposedImage key={image.id} path={image.imageUrl} index={index} />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
 export function RequestReviewDialog({
   owner,
   request,
@@ -139,6 +83,22 @@ export function RequestReviewDialog({
   const id = useId();
   const lock = useRef(false);
   const pending = request.status === "PENDING";
+  const imageRequest =
+    request.type === "PRODUCT" || request.type === "PRODUCT_IMAGES";
+  const imageQuery = useAdminRequestImagesQuery(
+    pending && imageRequest ? { owner, id: request.id } : skipToken,
+    { refetchOnMountOrArgChange: true },
+  );
+  const [imageDraft, setImageDraft] = useState<ReviewImageDraft | null>(null);
+  const [savingImages, setSavingImages] = useState(false);
+  const [stageReviewImage] = useStageReviewImageMutation();
+  const originalImages = imageQuery.currentData
+    ? initialImageDraft(imageQuery.currentData)
+    : null;
+  const currentImages = imageDraft ?? originalImages;
+  const imageDraftReady = Boolean(
+    currentImages && !imageQuery.isError && !imageQuery.isFetching,
+  );
   const productPayload = request.type === "PRODUCT" ? request.payload : null;
   const hasParent = Boolean(productPayload?.parentRequestId);
   const [draft, setDraft] = useState(() => initialReviewDraft(request));
@@ -175,13 +135,15 @@ export function RequestReviewDialog({
       ? request.payload.productId
       : request.status === "APPROVED" && request.type === "PRODUCT"
         ? request.resolvedEntityId
-        : null;
+        : pending && decision === "LINK" && request.type === "PRODUCT"
+          ? existingProduct?.id
+          : null;
   const target = useAdminCatalogProductQuery(
     targetId ? { owner, id: targetId } : skipToken,
   );
   const [loadSuggestedProduct, loadingSuggestion] =
     adminCatalogApi.useLazyAdminCatalogProductQuery();
-  const busy = state.isLoading || loadingSuggestion.isFetching;
+  const busy = state.isLoading || loadingSuggestion.isFetching || savingImages;
   const update = (key: keyof ReviewDraft, value: string) =>
     setDraft((d) => ({ ...d, [key]: value }));
   const needsConfirmation = decision === "REJECT" || decision === "LINK";
@@ -237,7 +199,39 @@ export function RequestReviewDialog({
         notes,
       });
       lock.current = true;
-      await review({ owner, id: request.id, body }).unwrap();
+      let reviewBody:
+        | typeof body
+        | (Extract<typeof body, { decision: "APPROVE" }> & {
+            imageSelection: import("./reviewImageDraft").ReviewImageSelection;
+          }) = body;
+      if (body.decision === "APPROVE" && imageRequest) {
+        if (!imageDraftReady || !currentImages)
+          throw new Error(
+            "Esperá a que se carguen las imágenes originales o reintentá la consulta.",
+          );
+        if (request.type === "PRODUCT_IMAGES") {
+          if (!currentImages.entries.length)
+            throw new Error("Seleccioná al menos una imagen para aprobar.");
+          if (!target.currentData || target.isError || target.isFetching)
+            throw new Error("Esperá a que se cargue la galería oficial.");
+          if (
+            target.currentData.images.length + currentImages.entries.length >
+            8
+          )
+            throw new Error(
+              "La galería oficial no tiene espacio. Quitá imágenes del borrador.",
+            );
+        }
+        setSavingImages(true);
+        const imageSelection = await prepareReviewImages(
+          currentImages,
+          async (file) =>
+            (await stageReviewImage({ owner, id: request.id, file }).unwrap())
+              .id,
+        );
+        reviewBody = { ...body, imageSelection };
+      }
+      await review({ owner, id: request.id, body: reviewBody }).unwrap();
       toast.success(
         decision === "REJECT"
           ? "Solicitud rechazada"
@@ -250,6 +244,7 @@ export function RequestReviewDialog({
       setError(e instanceof Error ? e.message : reviewError(e));
     } finally {
       lock.current = false;
+      setSavingImages(false);
     }
   }
   return (
@@ -337,7 +332,53 @@ export function RequestReviewDialog({
             {pending &&
               (request.type === "PRODUCT" ||
                 request.type === "PRODUCT_IMAGES") && (
-                <ProposedGallery owner={owner} request={request} />
+                <div className="space-y-2">
+                  {imageQuery.isError ? (
+                    <p role="alert" className="text-sm text-destructive">
+                      No se pudieron consultar las imágenes.{" "}
+                      <button
+                        type="button"
+                        className="underline"
+                        disabled={busy}
+                        onClick={() => void imageQuery.refetch()}
+                      >
+                        Reintentar
+                      </button>
+                    </p>
+                  ) : !currentImages || !originalImages ? (
+                    <p className="text-sm text-muted-foreground">
+                      Consultando imágenes…
+                    </p>
+                  ) : (
+                    <ReviewImageGallery
+                      entries={
+                        decision === "APPROVE"
+                          ? currentImages.entries
+                          : originalImages.entries
+                      }
+                      onChange={(entries) =>
+                        setImageDraft({
+                          originalIds: currentImages.originalIds,
+                          entries,
+                        })
+                      }
+                      onReset={() => setImageDraft(null)}
+                      changed={decision === "APPROVE" && imageDraft !== null}
+                      disabled={
+                        busy || decision !== "APPROVE" || imageQuery.isFetching
+                      }
+                      append={request.type === "PRODUCT_IMAGES"}
+                      limit={
+                        request.type === "PRODUCT_IMAGES" && target.currentData
+                          ? Math.max(
+                              0,
+                              Math.min(5, 8 - target.currentData.images.length),
+                            )
+                          : 5
+                      }
+                    />
+                  )}
+                </div>
               )}
             {targetId && (
               <section className="space-y-2 rounded-xl border border-border p-3">

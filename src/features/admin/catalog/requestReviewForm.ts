@@ -98,6 +98,13 @@ export function reviewError(error: unknown): string {
     data?: { message?: string; code?: string };
   };
   const m = e?.data?.message;
+  if (
+    m === "Proposal images changed" ||
+    e?.data?.code === "CATALOG_IMAGES_CHANGED"
+  )
+    return "Las imágenes originales cambiaron. Cerrá la revisión y volvé a abrirla.";
+  if (e?.data?.code === "CATALOG_IMAGE_UNAVAILABLE")
+    return "Una carga temporal ya no está disponible. Volvé a aprobar para subir las imágenes de nuevo.";
   if (m === "Request already reviewed")
     return "Otro administrador ya revisó esta solicitud. Cerrá el detalle y actualizá el listado.";
   if (
